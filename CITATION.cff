@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Destination Binding for Agent Payments — Simulated Fixture and Verifier"
+authors:
+  - name: "Arjun Garg"
+version: 0.1.0
+date-released: 2026-12-05
+license: Apache-2.0
+abstract: >-
+  A simulated fixture and a configuration-only verifier for a narrow
+  question: when a buying agent pays a supplier account-to-account,
+  which records establish whether the payment went to the account the
+  payer had authorised at the time it was executed? Two histories share
+  every field except the destination account; the verifier judges five
+  findings over signed mandate, receipt, bank, approval and payee-check
+  records, and shows which evidence arrangements separate the histories.

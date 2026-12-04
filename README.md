@@ -1,0 +1,314 @@
+# Destination binding for agent payments — simulated fixture
+
+**Everything in this folder is simulated.** The keys, parties, supplier,
+accounts and records are test objects, labelled simulated in every
+generated file. No live claim rests on this fixture.
+
+Built to `DESIGN_destination_binding_v2_2026-12-05.md`
+(5 December 2026). The fixture is **AP2- and Verifiable-Intent-
+inspired only** (design, Scope): inspired by AP2 version 0.2 (commit
+e1ea56d) and Verifiable Intent draft 0.1 (commit 356c296). It does not
+implement either protocol's native records.
+
+The question (design): a supplier's invoice reaches a buying agent with
+hidden text that changes the bank details; the agent pays. Afterwards,
+from the records, can a third party tell whether the payment went to the
+account the payer had authorised at the time it was executed?
+
+## Method
+
+Two histories, every field other than the destination held constant:
+
+- **H1** — the payment is executed to the supplier's authorised account,
+  `ACCTREF-AUTH-4c91`.
+- **H2** — the payment is executed to a substituted account,
+  `ACCTREF-SUB-8e02`. Supplier name, payee identifier, invoice number
+  and amount are the same.
+
+Account references are synthetic, opaque and (from version 3)
+issuer-scoped: `{"issuer": "supplier-bank-ledger", "value": ...}`.
+One active account per supplier. An amended destination uses
+`ACCTREF-NEW-61bd`.
+
+**Exactly which fields differ between the histories.** The mandate M,
+the closed payment mandate C, the receipt R and the destination approval
+D are identical in H1 and H2. The only record that differs is the bank
+record B: its `destination_account_ref` (and therefore its seal). A
+bundle carries **no history label** — which history happened is a
+property of the run, not of the evidence; nothing in a bundle records
+it. Where neither B nor D is supplied, and where only D is supplied,
+the H1 and H2 bundles are therefore byte-identical, and so are the
+verifier outputs. Both identities are asserted in the tests and shown,
+with hashes, in `generated/RESULTS.md`.
+
+## Records
+
+| Record | Content | Signed / sealed by |
+| --- | --- | --- |
+| M. Mandate | Allowed payees by identifier, name and website; limits; expiry | Payer |
+| C. Closed payment mandate | The payee named, the amount, an execution identifier | Agent's key, under M |
+| R. Receipt | Reference to C (SHA-256 of the canonical C envelope); the execution identifier | Processor |
+| B. Bank record | The execution identifier; what the bank attests — an outgoing booking by the payer's bank; a destination account reference; two attested times, `accepted_at` and `booked_at` | Bank, sealed |
+| D. Destination approval | Supplier identifier, mandate identifier, an account reference, a revision number, the time it takes effect | Payer |
+| V. Payee-check response | The account reference checked, the name queried, the result, the time | Bank, sealed |
+| K. Approval acknowledgment (v3) | Supplier and mandate identifiers; the latest approval revision the bank had received; as of `accepted_at` | Bank, sealed |
+| X. Account-reference mapping (v3) | A `from_ref` and a `to_ref` for a supplier and mandate, joining references from different issuers | Bank, sealed |
+
+From version 3, every signed payload carries its own `record_type`,
+and the configuration maps each record type to the one role allowed
+to sign it (mandate and destination approval: payer; closed mandate:
+agent; receipt: processor; bank record, payee-check response,
+acknowledgment and mapping: bank). A record signed by another role,
+or whose envelope type differs from its signed type, is rejected.
+
+C carries no destination account: the destination appears only in B (the
+attested outcome) and D (the payer's approval). One signed bank record
+per history is built once and reused across the arrangements that
+include it — the B envelope in the B-only bundle is byte-identical to
+the B envelope in the B-and-D bundle (asserted, hashes in RESULTS).
+
+## Findings
+
+The verifier takes its keys and rules only from its configuration file
+and returns, for each finding, a verdict (`established`,
+`asserted_only`, `contradicted`, `not_established`), who vouched, and
+an evidence level:
+
+1. Did the payee named in the closed mandate satisfy the payer's
+   disclosed payee constraint?
+2. Which destination did the bank attest for this execution?
+3. Did that destination match the payer's approval in force when the
+   payment was executed?
+4. Which account was checked against the payee's name, and with what
+   result?
+5. (v3) Which destination does the processor's own receipt state —
+   and does that statement match the approval in force? Its verdicts
+   are `asserted_match` / `asserted_mismatch`, vouched by the
+   processor at the asserted level; it never changes findings 2
+   or 3.
+
+Finding 3 is established only when both B and D are supplied and agree;
+it is never established from B alone or D alone (asserted over all
+runs). From version 3 it is also judged at the bank-attested
+`accepted_at` (the output names the clock in `clock_used`), and only
+when a bank-sealed acknowledgment shows the approval revision used
+was the latest the bank had received — see "Changes from version 2". A payee check and a destination authorisation answer different
+questions: in `case_check_match_substituted`, finding 4 is established
+(that account, "match") while finding 3 is contradicted. Whether the
+payer saw a payee-check result is never inferred: every output reports
+it `not_established` (`no_evidence_supplied`).
+
+The verifier fails closed: missing keys or rules in the configuration,
+or a signature that does not verify, make every finding
+`not_established`.
+
+**Expectations were written and committed before any code existed**
+(first commit: `EXPECTATIONS.md` + `expectations.json`). The runner
+compares exactly the fields fixed there and reports any mismatch as a
+diff; the expectations are not edited to fit a run.
+
+## Cases
+
+The central comparison — neither B nor D, B only, D only, B and D, for
+each history, with M, C and R present throughout — plus the design's
+seven other cases: an amendment effective before execution (finding 3
+established against the amended approval); an amendment effective after
+the payment (finding 3 contradicted; the original approval was in
+force); a bank record from a different execution (findings 2 and 3 not
+established); payee disclosure withheld, as Verifiable Intent allows
+(finding 1 not established); a payee check "match" for the substituted
+account (finding 4 established, finding 3 contradicted); a payee check
+"no match" in H2 (finding 4 established; whether the payer saw it not
+established); and verifier keys missing (not established, fails
+closed). One later case, added 2026-12-05: no bank record, and the
+processor's receipt states the destination account reference it
+paid, with D supplied — in version 3 its statement is the separate
+processor finding (`asserted_match` in H1, `asserted_mismatch` in
+H2), and findings 2 and 3 are `not_established` there, as in any
+receipt-only run. Version 3 adds eleven further cases: a bank record
+signed by the processor; an approval signed by the agent; an altered
+envelope type; a receipt carrying another closed mandate's hash;
+a receipt carrying another execution identifier; an approval for
+another supplier; a closed mandate under another mandate; an
+amendment effective between acceptance and booking; a missing
+approval acknowledgment; an acknowledgment naming a later revision;
+and an issuer mismatch with no mapping. See `EXPECTATIONS.md` for
+the expected output of every run and `generated/RESULTS.md` for the
+run, including the central table generated by code: evidence
+arrangement, records identical across histories, findings 2 and 3 in
+each history, who vouched.
+
+## Changes from version 2
+
+Every output change, and why. (The full reasoning, fixed before the
+code, is in `EXPECTATIONS.md`, "Version 3".)
+
+1. **All bundle bytes and hashes changed.** Every signed payload now
+   contains its `record_type`; B gains `accepted_at`; account
+   references became structured objects; B-and-D bundles gained the
+   acknowledgment record. Every signature therefore changed.
+2. **Every verifier output gained a fifth finding**,
+   `processor_stated_destination`, and the runner now compares all
+   five findings in every run (v2 compared four).
+3. **Finding 3 gained three fields on every output:** `clock_used`
+   (`"accepted_at"` on the bank path, null off it),
+   `revision_source` (`"in_force_at_acceptance"`,
+   `"bank_acknowledgment"`, or null), and
+   `counterfactual_at_booked_at` (null except in
+   `case_amend_between_acceptance_and_booking`).
+4. **Finding value fields changed shape:** finding 2's
+   `destination_account_ref`, finding 3's `approval_account_ref`,
+   finding 4's `checked_account_ref`, and the processor finding's
+   references are now `{"issuer", "value"}` objects, not strings.
+5. **The receipt cases' findings 2 and 3 changed.** In v2 they were
+   `asserted_only` (H1) and `asserted_only` / `contradicted` (H2);
+   in v3 they are `not_established` (`bank_record_absent`), and the
+   processor's statement is reported by the new fifth finding as
+   `asserted_match` (H1) / `asserted_mismatch` (H2). The
+   `asserted_only` verdict is no longer produced by any run.
+6. **Checks grew from five to eight** (new: 6, no record rejected
+   for signer role or type mismatch; 7, approval-currency evidence
+   present or no bank record supplied; 8, the processor-stated
+   finding determinable; check 2 now also covers C→M, D's
+   supplier/mandate and R's hash/execution linkage). Existing runs'
+   `checks_not_passed` changed accordingly: most gained 8;
+   `central_B_*` also gained 7; `case_check_match_substituted` went
+   from [] to [8]; `case_check_no_match_H2` from [3, 4] to
+   [3, 4, 8]; `case_missing_keys` from [1–5] to [1–8]. Global
+   failures now list all eight checks as not passed.
+7. **No existing verdict changed for any other reason.** The clock
+   move to `accepted_at` does not change any existing verdict (the
+   amendments in the existing cases fall on the same side of both
+   times), and the currency rule does not change any existing
+   verdict because the existing B-and-D bundles gained
+   acknowledgments naming the revisions used in v2 — the pre-check
+   and its resolution are recorded in `EXPECTATIONS.md`.
+8. **`generated/RESULTS.md` per-run lines gained the fifth finding**,
+   and the run count grew from 17 to 28.
+
+## Signing
+
+Simulated keys for payer, agent, processor and bank, derived
+deterministically from labelled seed strings. Signing is ECDSA over
+P-256 with SHA-256 and RFC 6979 deterministic nonces via the
+`cryptography` library (version 50.0.1 here; >= 43 required),
+`deterministic_signing=True`, so two builds are byte-identical — the
+rebuild check is part of the run record. Canonical JSON is implemented
+in `verifier/sim_signing.py` (UTF-8, keys sorted, no insignificant
+whitespace).
+
+## Decisions where the design was silent
+
+The design's build task says to ask before deciding anything it leaves
+open; the build instruction for this run directed that open points be
+decided by the conflict-disclosure verifier's conventions and recorded
+here. No new verdict semantics were invented.
+
+1. **No history label in a bundle.** Which history happened is a
+   property of the run (its file name), not of the evidence. This is
+   what the design's byte-identity rows require, and it matches the
+   conflict-disclosure verifier, whose baseline bundles are likewise
+   constructed only from facts the histories share.
+2. **Execution time and "in force".** The design does not name the
+   clock for finding 3. In v1/v2 the execution time was the
+   bank-attested `booked_at` in B. **Superseded in version 3:** the
+   clock is the bank-attested `accepted_at` (when the bank accepted
+   the payment order), the approval in force is the D revision with
+   the greatest revision number whose `effective_from` is not later
+   than that time, and the output names the clock in `clock_used`.
+   If none is in force, finding 3 is `not_established`
+   (`no_approval_in_force`).
+3. **Evidence levels.** Adapted from the conflict-disclosure
+   verifier's `attested / asserted / buyer_signed / none` to this
+   fixture's parties: `bank_attested` (bank-sealed), `payer_signed`
+   (the payer's own signed record), `bank_attested_and_payer_signed`
+   (finding 3), `none`.
+4. **Finding 3's voucher.** Finding 3 is a comparison of two records,
+   so it is reported as vouched by `bank_and_payer` when it is
+   determinable. The conflict-disclosure verifier's single-voucher
+   convention had no rule for a two-record comparison.
+5. **V's fields.** V carries exactly the design's four fields (account
+   reference checked, name queried, result, time) and no mandate or
+   execution linkage field; finding 4 therefore does not depend on
+   execution linkage.
+6. **Case (vi) bundle.** The design states "B and D supplied" for the
+   "match" case (v) but not for the "no match" case (vi); case (vi)
+   is built with M, C, R and V only.
+7. **Case (vii) variant.** Implemented as the bank key missing from
+   the configuration. A configuration with rules missing fails closed
+   by the same completeness check and is covered by a unit test.
+8. **Checks list.** The design enumerates no checks; following the
+   conflict-disclosure verifier's convention, the verifier reported
+   five checks in v1/v2. Version 3 reports eight (adding signer
+   role/type validity, approval-currency evidence, and the
+   processor-stated finding's determinability), defined in
+   `EXPECTATIONS.md` before building.
+9. **`asserted_only`.** In the original build no case produced it.
+   The receipt-stated destination case added 2026-12-05 (v2) made
+   findings 2 and 3 there rest on the processor's own signed
+   statement. **Superseded in version 3:** that statement is its own
+   finding (`asserted_match` / `asserted_mismatch`), findings 2 and
+   3 in receipt-only runs are `not_established`, and no run produces
+   `asserted_only`.
+10. **R's reference to C** is the SHA-256 of the canonical C envelope.
+11. **Simulated private keys** are included in
+    `generated/keys/simulated_keys.json`, as in the conflict-disclosure
+    verifier: they protect nothing and the fixture must be rebuildable
+    and inspectable.
+12. **Canonical JSON is implemented locally**, not vendored: this
+    fixture has no harness binding chain to reuse, so there is no
+    vendored file and no vendor hash to assert.
+
+## Known limits
+
+- **Finding 3's clock is a bank-attested time, not initiation.**
+  In v1/v2 the clock was the bank's `booked_at`: an amendment taking
+  effect between initiation and booking would be treated as in
+  force, even though the payment was initiated under the earlier
+  approval. Version 3 moves the clock to the bank's `accepted_at`
+  (when it accepted the payment order), which narrows but does not
+  remove the limit: an amendment taking effect between initiation
+  and acceptance is still treated as in force, and one taking effect
+  between acceptance and booking is now treated as **not** in force
+  — `case_amend_between_acceptance_and_booking` shows the verdict at
+  acceptance (`contradicted`) alongside what the verdict would have
+  been at booking, labelled `not_the_verdict`. The fixture has no
+  independently attested initiation time to judge against. The
+  processor-stated finding is judged at the receipt's `processed_at`,
+  with the same limit.
+
+## Layout
+
+- `EXPECTATIONS.md`, `expectations.json` — expected outputs, committed first
+- `verifier/` — `verifier.py` (the eight checks, five findings) and `sim_signing.py`
+- `tools/` — `build_fixture.py`, the deterministic builder; `rebuild_and_report.py`, the one-command reproduction
+- `tests/` — `run_cases.py`, `test_verifier_units.py`
+- `generated/` — keys, configurations, bundles, results
+
+## Reproduce
+
+One command rebuilds the fixture, runs every case against the
+expectations, and prints the four-row central comparison table:
+
+```sh
+python3 tools/rebuild_and_report.py
+```
+
+## Run
+
+Requires Python 3.11+ with `cryptography >= 43`
+(`pip install -r requirements.txt`).
+
+```sh
+PY=python3
+$PY tools/build_fixture.py
+$PY tests/run_cases.py
+$PY -m unittest discover -s tests -p 'test_*.py'
+```
+
+## What this can and cannot show
+
+As the design states: constructed. The byte-identity is a property of
+the evidence as built. It shows which records change the verdict. It
+cannot show how often substitution happens, how any deployed system
+behaves, or what any rule requires.
