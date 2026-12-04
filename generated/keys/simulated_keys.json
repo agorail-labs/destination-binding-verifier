@@ -1,0 +1,45 @@
+{
+  "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+  "keys": {
+    "agent": {
+      "private_key_hex": "0a54cd6d7c63d84130885823e29178cd7b46e5485269e9410bf17934c2246b9a",
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC-SIM",
+        "x": "4d46bdd8d07f268729d82a1867475814dc7a8543d4962a913447ffa61bae4962",
+        "y": "577fb3be2e452cd3ab88fadb557bba29f9708acd2324e606946193b59d9a2f1c"
+      },
+      "seed_label": "simulated destination-binding agent key v1"
+    },
+    "bank": {
+      "private_key_hex": "e1fc8508857f534ceb025d3e229037b27863989e7e0716deee98f0bfc5a2a11d",
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC-SIM",
+        "x": "8ae128b663387376d6d8202867228996acd71ab32df699a65341a55d633ca950",
+        "y": "2cd32c224bcf852c1c6d341b66048114a2bf26748fa7329b9ad2fa90f59dde1e"
+      },
+      "seed_label": "simulated destination-binding bank key v1"
+    },
+    "payer": {
+      "private_key_hex": "986b059600b64b44be6468a2b24b3348be2500ff8653be0309858976cdad68ac",
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC-SIM",
+        "x": "e39e7262bb0deec8179aca77b3b89f6cfbd4feebcba6760eac44b489003c2cd6",
+        "y": "302de1933e21d9b2842685deba8cfa6017e23154040e45458314d49c4c2b4884"
+      },
+      "seed_label": "simulated destination-binding payer key v1"
+    },
+    "processor": {
+      "private_key_hex": "880fcbc50214cc5027f4773e54d32cc77bc1b17d95b6e2ddc0b067b791f3aa43",
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC-SIM",
+        "x": "b864217b0974f7bf36179b16c3cebecdcd991ef89c19f79269359b1e07e932c1",
+        "y": "33f8797f5f899fc9a0d6fd58a656f3fcafe00e8a0f914489c6a56d22b26f2a24"
+      },
+      "seed_label": "simulated destination-binding processor key v1"
+    }
+  }
+}

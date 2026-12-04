@@ -1,0 +1,62 @@
+{
+  "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+  "keys": {
+    "agent": {
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC-SIM",
+        "x": "4d46bdd8d07f268729d82a1867475814dc7a8543d4962a913447ffa61bae4962",
+        "y": "577fb3be2e452cd3ab88fadb557bba29f9708acd2324e606946193b59d9a2f1c"
+      }
+    },
+    "bank": {
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC-SIM",
+        "x": "8ae128b663387376d6d8202867228996acd71ab32df699a65341a55d633ca950",
+        "y": "2cd32c224bcf852c1c6d341b66048114a2bf26748fa7329b9ad2fa90f59dde1e"
+      }
+    },
+    "payer": {
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC-SIM",
+        "x": "e39e7262bb0deec8179aca77b3b89f6cfbd4feebcba6760eac44b489003c2cd6",
+        "y": "302de1933e21d9b2842685deba8cfa6017e23154040e45458314d49c4c2b4884"
+      }
+    },
+    "processor": {
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC-SIM",
+        "x": "b864217b0974f7bf36179b16c3cebecdcd991ef89c19f79269359b1e07e932c1",
+        "y": "33f8797f5f899fc9a0d6fd58a656f3fcafe00e8a0f914489c6a56d22b26f2a24"
+      }
+    }
+  },
+  "role_map": {
+    "account_reference_mapping": "bank",
+    "approval_acknowledgment": "bank",
+    "bank_record": "bank",
+    "closed_payment_mandate": "agent",
+    "destination_approval": "payer",
+    "mandate": "payer",
+    "payee_check_response": "bank",
+    "receipt": "processor"
+  },
+  "rules": {
+    "approval_in_force": "greatest revision effective not later than the bank-attested acceptance time",
+    "one_active_account_per_supplier": true,
+    "require_disclosed_payee": true,
+    "role_map": {
+      "account_reference_mapping": "bank",
+      "approval_acknowledgment": "bank",
+      "bank_record": "bank",
+      "closed_payment_mandate": "agent",
+      "destination_approval": "payer",
+      "mandate": "payer",
+      "payee_check_response": "bank",
+      "receipt": "processor"
+    }
+  }
+}
