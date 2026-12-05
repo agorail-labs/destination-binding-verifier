@@ -1,10 +1,4 @@
-# Destination binding for agent payments — simulated fixture
-
-**Draft — version 0.2.0, awaiting Arjun's edit. Not a release.**
-
-**Everything in this folder is simulated.** The keys, parties, supplier,
-accounts and records are test objects, labelled simulated in every
-generated file. No live claim rests on this fixture.
+# Destination binding for agent payments
 
 In version 0.2.0, the mandates and the receipt are produced by AP2's
 own SDK at commit e1ea56d, the bank's side follows the named real
@@ -13,6 +7,11 @@ check follows the EPC verification-of-payee response format, while
 the keys, the bank, the parties, the accounts, the payment, and the
 payer's destination approval with its bank acknowledgment remain
 simulated.
+
+The simulated fixture from v0.1.0 is unchanged and included: its
+keys, parties, supplier, accounts and records are test objects,
+labelled simulated in every generated file. No live claim rests on
+this fixture.
 
 Built to `DESIGN_destination_binding_v2_2026-12-05.md`
 (5 December 2026). The fixture is **AP2- and Verifiable-Intent-
