@@ -1,0 +1,52 @@
+# EXAMPLE — copy into your own repository and adapt. This file is
+# not enabled on the destination-binding-verifier repository.
+#
+# Runs the verifier on every bundle in fixtures/ and fails when a
+# bundle's destination-match verdict (finding 3) differs from the
+# verdict listed for it in fixtures/expected.json, a JSON object
+# mapping bundle file names to expected verdicts, e.g.
+#   {"genuine.json": "established", "substituted.json": "contradicted"}
+#
+# The verifier itself is checked out from its public repository
+# into ./destination-binding-verifier.
+
+name: verify-bundles
+
+on: [push, pull_request]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: agorail-labs/destination-binding-verifier
+          path: destination-binding-verifier
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the verifier's dependency
+        run: pip install -r destination-binding-verifier/requirements.txt
+      - name: Verify every bundle against its expected verdict
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          tool = "destination-binding-verifier/tools/verify_bundle.py"
+          expected = json.loads(Path("fixtures/expected.json").read_text())
+          failed = False
+          for name, want in sorted(expected.items()):
+              out = subprocess.run(
+                  [sys.executable, tool, f"fixtures/{name}", "--json"],
+                  capture_output=True, text=True)
+              if out.returncode != 0:
+                  print(f"{name}: verifier rejected the bundle")
+                  failed = True
+                  continue
+              got = json.loads(out.stdout)["findings"][
+                  "destination_matched_approval_in_force"]["verdict"]
+              print(f"{name}: destination match {got} (expected {want})")
+              failed |= got != want
+          sys.exit(1 if failed else 0)
+          PY
