@@ -13,6 +13,52 @@ keys, parties, supplier, accounts and records are test objects,
 labelled simulated in every generated file. No live claim rests on
 this fixture.
 
+## One-minute walkthrough
+
+One command runs the whole story against the real-records
+bundles, using the case where the payee check returns "match" for
+the substituted account:
+
+```sh
+PYTHONPATH=vendor/ap2-sdk python3 tools/demo.py
+```
+
+Step 1 shows what today's records prove. Step 2 adds the bank's
+record of where the money was booked. Step 3 adds the payer's
+approval of an account, and shows the genuine history beside the
+substituted one. The bank's records, the approval and its
+acknowledgment are simulated records in real formats, labelled
+as such in the files. Exact output:
+
+```
+Demo — one payment, three evidence sets
+Case: the payee check returns "match" for the substituted account.
+
+Step 1 — the records that exist today
+  records: AP2 open mandate, closed mandate and receipt; payee-check response
+  mandate chain verified (payee constraint): established
+  payee check: match asserted
+  destination match: not established
+
+Step 2 — add the bank's record of the booked destination
+  records: step 1, plus pain.002 acceptance and camt.053 statement entry
+  booked destination: established (destination reference B (substituted))
+  destination match: not established
+
+Step 3 — add the payer's approval of an account
+  records: step 2, plus the payer's destination approval and the bank's acknowledgment of it
+  destination match, substituted history: contradicted
+  destination match, genuine history: established
+
+Produced by AP2's own SDK: the mandates and the receipt. Following ISO 20022 formats: the bank's pain.002 and camt.053 messages. Simulated: the keys, the bank, the parties, the accounts, the payment, the payee check, and the payer's approval with its acknowledgment.
+```
+
+Why the passing payee check in step 1 does not answer the
+question: the check compares a name against the account it is
+shown, so a substituted account carrying the right name passes
+it — it says nothing about whether that account is the one the
+payer authorised.
+
 Built to `DESIGN_destination_binding_v2_2026-12-05.md`
 (5 December 2026). The fixture is **AP2- and Verifiable-Intent-
 inspired only** (design, Scope): inspired by AP2 version 0.2 (commit
@@ -288,6 +334,9 @@ here. No new verdict semantics were invented.
 
 ## Version 0.2.0 — real records
 
+0.3.0: one-command demo and walkthrough; `verify_bundle.py`, the
+input documentation and the bring-your-own-fixtures guide; no
+change to existing results.
 0.2.1: README opening corrected; no change to code or results.
 
 A second build alongside the simulated fixture (which is unchanged
@@ -376,8 +425,10 @@ verdicts are the same):
 - `EXPECTATIONS.md`, `expectations.json` — expected outputs, committed first
 - `EXPECTATIONS_REAL.md`, `expectations_real.json` — the v0.2.0 real-records expectations, also committed first
 - `verifier/` — `verifier.py` (the eight checks, five findings) and `sim_signing.py`
-- `tools/` — `build_fixture.py`, the deterministic builder; `rebuild_and_report.py`, the one-command reproduction; `build_real_records.py` and `run_real_cases.py`, the v0.2.0 real-records build and runner; `ap2_model_check.py`, the standalone AP2 model check
-- `tests/` — `run_cases.py`, `test_verifier_units.py`
+- `tools/` — `build_fixture.py`, the deterministic builder; `rebuild_and_report.py`, the one-command reproduction; `build_real_records.py` and `run_real_cases.py`, the v0.2.0 real-records build and runner; `ap2_model_check.py`, the standalone AP2 model check; `demo.py`, the one-command walkthrough; `verify_bundle.py`, the verifier command for your own bundles
+- `tests/` — `run_cases.py`, `test_verifier_units.py`, `test_demo.py`
+- `docs/` — `bring-your-own-fixtures.md`: the input format, the mapping guide, and how to supply your own keys
+- `examples/` — `minimal_bundle.json`, a complete small bundle; `verify-bundles.yml`, an example CI check (not enabled here)
 - `generated/` — keys, configurations, bundles, results (simulated fixture)
 - `generated_real/` — the v0.2.0 real-records artefacts and results
 - `vendor/` — AP2's SDK at e1ea56d (`ap2-sdk/`, with its LICENSE and NOTICE) and the ISO 20022 base XSDs (`iso20022/`, with NOTICE.md)
@@ -417,6 +468,22 @@ $PY tools/build_fixture.py
 $PY tests/run_cases.py
 $PY -m unittest discover -s tests -p 'test_*.py'
 ```
+
+## Run it on your own records
+
+```sh
+python3 tools/verify_bundle.py path/to/bundle.json
+python3 tools/verify_bundle.py path/to/bundle.json --json
+```
+
+`docs/bring-your-own-fixtures.md` documents the input (every
+record, every field, what is required), shows a minimal example
+bundle (`examples/minimal_bundle.json`), explains how to map
+your own mandate, receipt, bank record and approval into that
+shape and how to supply your own verification keys through the
+configuration, and points at an example CI check
+(`examples/verify-bundles.yml`, an example file only — it is not
+enabled on this repository).
 
 ## What this can and cannot show
 
