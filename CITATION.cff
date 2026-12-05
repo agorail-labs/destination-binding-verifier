@@ -4,7 +4,7 @@ type: software
 title: "Destination Binding for Agent Payments — Simulated Fixture and Verifier"
 authors:
   - name: "Arjun Garg"
-version: 0.4.0
+version: 0.4.1
 date-released: 2026-12-05
 license: Apache-2.0
 abstract: >-

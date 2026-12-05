@@ -368,6 +368,9 @@ def main():
             "case_ack_wrong_mandate", "B_and_D",
             base + [b_h1, d1,
                     approval_ack([d1], mandate_id="mandate-9999")]),
+        "case_ack_missing_H2": bundle(
+            "case_ack_missing", "B_and_D",
+            base + [bank_record(SUB), d1]),
         "case_ack_wrong_execution": bundle(
             "case_ack_wrong_execution", "B_and_D",
             base + [b_h1, d1, approval_ack(

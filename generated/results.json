@@ -208,6 +208,68 @@
       "match": true,
       "output_sha256": "ee6027c081f1f144b0bf0960c91e128b8baea86694b64c8a6b24688c1c4e255c"
     },
+    "case_ack_missing_H2": {
+      "actual": {
+        "checks_not_passed": [
+          5,
+          7,
+          8
+        ],
+        "findings": {
+          "bank_attested_destination": {
+            "destination_account_ref": {
+              "issuer": "supplier-bank-ledger",
+              "value": "ACCTREF-SUB-8e02"
+            },
+            "evidence_level": "bank_attested",
+            "reason_code": "bank_attested_destination_for_execution",
+            "verdict": "established",
+            "vouched_by": "bank"
+          },
+          "destination_matched_approval_in_force": {
+            "approval_account_ref": null,
+            "approval_revision": null,
+            "clock_used": "accepted_at",
+            "counterfactual_at_booked_at": null,
+            "evidence_level": "none",
+            "reason_code": "approval_not_shown_current",
+            "revision_source": null,
+            "verdict": "not_established",
+            "vouched_by": null
+          },
+          "payee_check_outcome": {
+            "check_result": null,
+            "checked_account_ref": null,
+            "evidence_level": "none",
+            "reason_code": "payee_check_absent",
+            "verdict": "not_established",
+            "vouched_by": null
+          },
+          "payee_satisfies_disclosed_constraint": {
+            "evidence_level": "payer_signed",
+            "reason_code": "payee_matches_disclosed_constraint",
+            "verdict": "established",
+            "vouched_by": "payer"
+          },
+          "processor_stated_destination": {
+            "approval_account_ref": null,
+            "approval_revision": null,
+            "evidence_level": "none",
+            "reason_code": "receipt_states_no_destination",
+            "stated_account_ref": null,
+            "verdict": "not_established",
+            "vouched_by": null
+          }
+        },
+        "payee_check_seen_by_payer": {
+          "reason_code": "no_evidence_supplied",
+          "verdict": "not_established"
+        }
+      },
+      "diffs": [],
+      "match": true,
+      "output_sha256": "5128a3c787349217a51d37c74626599778e00b14ef9ede4ad00735eb9672f851"
+    },
     "case_ack_wrong_execution": {
       "actual": {
         "checks_not_passed": [

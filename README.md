@@ -380,6 +380,9 @@ and each build gains payee-check-only runs (mandate, closed
 mandate, receipt and a "match" payee-check response, nothing
 else: the payee-check finding is asserted, "match"; booked
 destination and destination match are not established).
+
+0.4.1: one run added so that each combination is tested for
+both transfers; no change to any existing result.
 0.3.0: one-command demo and walkthrough; `verify_bundle.py`, the
 input documentation and the bring-your-own-fixtures guide; no
 change to existing results.
