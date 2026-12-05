@@ -183,3 +183,29 @@ payee_check_outcome not_run.
    are fresh per minting), so it joins `iat`/`exp` and the receipt
    confirmation identifiers in the excluded volatile fields when
    verified payloads are compared across rebuilds.
+
+## The governing revision (v0.4.0, both builds)
+
+- Revisions are ordered by number. Their effective times must not
+  decrease as the number rises. A history that breaks this is
+  inconsistent: finding 3 is `not_established`, reason
+  `revision_history_out_of_order` ("revision history out of
+  order").
+- The governing revision at acceptance is the highest-numbered
+  revision whose effective time is at or before the acceptance
+  time.
+- So: equal effective times, the higher number governs; a
+  revision effective exactly at acceptance governs.
+
+Cases: `case_rev_tie_pay_higher` (established),
+`case_rev_tie_pay_lower` (contradicted),
+`case_rev_effective_at_acceptance` (established),
+`case_rev_history_out_of_order` (not established). The
+real-records build carries the same four as `rr_rev_*`. Both
+builds also gain payee-check-only runs (mandate, closed mandate,
+receipt and a "match" payee-check response, nothing else):
+`case_check_only_H1` / `case_check_only_H2` and `rr_check_only_A`
+/ `rr_check_only_B` — the payee-check finding is asserted,
+"match"; booked destination and destination match are not
+established.
+

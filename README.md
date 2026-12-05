@@ -367,7 +367,19 @@ is used, so the acceptance-versus-booking comparison is
 between two attested times. (8) Fields the fixture adds to a
 payee-check response are labelled fixture metadata. (9) The
 results files now list, for every run, the records supplied,
-naming the acknowledgment.
+naming the acknowledgment. (10) The governing revision:
+revisions are ordered by number; their effective times must not
+decrease as the number rises, and a history that breaks this is
+inconsistent (finding 3 not established, reason "revision
+history out of order"); the governing revision at acceptance is
+the highest-numbered revision whose effective time is at or
+before the acceptance time — so equal effective times are
+decided by the higher number, and a revision effective exactly
+at acceptance governs. Four new cases per build pin the rule,
+and each build gains payee-check-only runs (mandate, closed
+mandate, receipt and a "match" payee-check response, nothing
+else: the payee-check finding is asserted, "match"; booked
+destination and destination match are not established).
 0.3.0: one-command demo and walkthrough; `verify_bundle.py`, the
 input documentation and the bring-your-own-fixtures guide; no
 change to existing results.
