@@ -130,3 +130,51 @@ payee_check_outcome not_run.
 - Payload identity: the verified open and closed mandate payload
   contents are identical across histories A and B (after removing
   the volatile fields listed above); token bytes differ.
+
+## v0.4.0 corrections (supersede the v0.2.0/v0.3.0 rules above)
+
+1. **Approval in force, from the bank's authenticated history.** As
+   in EXPECTATIONS.md item 1: the fixture acknowledgment states each
+   approval revision on file at acceptance (number, digest, effective
+   time), tied to the execution; the verifier derives the effective
+   revision from that history. **Changed verdict:**
+   `rr_ack_later_revision` — v0.3.0 returned `established` by judging
+   against a revision effective only after acceptance; that was
+   wrong. Judged against revision 1, finding 3 is now `contradicted`.
+2. **Amount.** AP2's `payment_amount.amount` is in minor units
+   (1840000 = 18400.00 EUR); the bank messages carry the same value
+   and currency in decimal form. The verifier compares amount and
+   currency across the closed mandate and the camt.053 entry and
+   fails the linkage if they differ. Control: `rr_amount_mismatch`.
+3. **The join.** The closed mandate's `transaction_id` is constructed
+   as the pinned AP2 model documents it: the base64url-encoded
+   SHA-256 hash of the checkout (open mandate) token. A separate
+   fixture reference (`fixture_execution_ref` in each bundle, carried
+   as the end-to-end identifier in the bank messages and as the
+   execution identifier in the fixture approval and acknowledgment)
+   links the AP2 payment to the bank execution; it is a fixture
+   convention that no standard defines. The receipt reference is a
+   hash of the presented chain token.
+4. **Acknowledgment checks.** Signed type, supplier, mandate,
+   execution and time are verified; each failure leaves finding 3 not
+   established. Cases: `rr_ack_wrong_type`, `rr_ack_wrong_supplier`,
+   `rr_ack_wrong_mandate`, `rr_ack_wrong_execution`,
+   `rr_ack_wrong_time`.
+5. **Chain dependence.** Finding 3 requires a verified AP2 chain: if
+   the chain or the receipt does not verify (finding `mc`), finding 3
+   is not established. Findings 2 and 4 do not depend on the chain.
+   Case: `rr_chain_broken`.
+6. **Schema validation at verification.** The runner validates the
+   presented pain.002 and camt.053 against the vendored official XSDs
+   during verification, not from a stored build result; an invalid
+   message is rejected. Cases: `rr_no_acceptance_time` (finding 3 not
+   established; finding 2 still established) and
+   `rr_no_creditor_account` (findings 2 and 3 not established).
+7. **Booking time.** The camt.053 `BookgDt` carries a date-time (the
+   schema's DateAndDateTime2Choice permits `DtTm`), so the
+   acceptance-versus-booking comparison is between two attested
+   times.
+8. **Payee check.** In the response body only `partyNameMatch` is a
+   scheme field; the request reference, timestamp, name checked and
+   IBAN checked are fixture metadata, carried under
+   `fixture_metadata`.

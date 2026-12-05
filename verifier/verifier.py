@@ -10,8 +10,9 @@
 #   1 payee_satisfies_disclosed_constraint
 #   2 bank_attested_destination
 #   3 destination_matched_approval_in_force (judged at the bank's
-#     accepted_at, and only when the approval is shown current by a
-#     bank-sealed acknowledgment)
+#     accepted_at; the approval used is the effective revision in the
+#     bank-sealed acknowledgment's authenticated revision history —
+#     v0.4.0; see EXPECTATIONS.md)
 #   4 payee_check_outcome
 #   5 processor_stated_destination (the processor's own statement;
 #     never changes findings 2 or 3)
@@ -225,11 +226,60 @@ def verify(bundle: dict, config: dict) -> dict:
     check_valid = valid_of("payee_check_response")
     check_resp = check_valid[0] if check_valid else None
 
-    acks = [a for a in valid_of("approval_acknowledgment")
-            if a["payload"].get("supplier_id") == supplier_id
-            and a["payload"].get("mandate_id") == mandate_id]
-    ack = acks[0] if acks else None
+    ack_idx = next(
+        (i for i, e in enumerate(records)
+         if e.get("record_type") == "approval_acknowledgment"
+         or e.get("payload", {}).get("record_type")
+         == "approval_acknowledgment"), None)
+    ack_env = records[ack_idx] if ack_idx is not None else None
+    ack_rej = rejected.get(ack_idx) if ack_idx is not None else None
     mappings = valid_of("account_reference_mapping")
+
+    def eval_ack(accepted_at):
+        """Judge the bank's acknowledgment. Returns (state, reason,
+        effective approval payload). state: ok | absent | rejected |
+        invalid. The effective revision is derived from the
+        acknowledgment's authenticated history: among the revisions
+        on file at acceptance, the one with the latest effective time
+        not after acceptance. A revision effective after acceptance
+        never governs."""
+        if ack_env is None:
+            return "absent", "approval_not_shown_current", None
+        if ack_rej is not None:
+            return "rejected", ack_rej, None
+        p = ack_env["payload"]
+        if p.get("supplier_id") != supplier_id:
+            return "invalid", "ack_supplier_mismatch", None
+        if p.get("mandate_id") != mandate_id:
+            return "invalid", "ack_mandate_mismatch", None
+        if p.get("execution_id") != execution_id:
+            return "invalid", "ack_execution_mismatch", None
+        if p.get("as_of") != accepted_at:
+            return "invalid", "ack_time_mismatch", None
+        entries = p.get("revisions_on_file")
+        if not isinstance(entries, list) or not entries:
+            return "invalid", "approval_not_shown_current", None
+        by_rev = {a["payload"].get("revision"): a["payload"]
+                  for a in approvals}
+        matched = []
+        for e in entries:
+            pl = by_rev.get(e.get("revision"))
+            if pl is None:
+                return "invalid", "ack_history_inconsistent", None
+            digest = hashlib.sha256(canonical_json(pl)).hexdigest()
+            if e.get("digest") != digest or \
+                    e.get("effective_from") != pl.get("effective_from"):
+                return "invalid", "ack_history_inconsistent", None
+            matched.append(pl)
+        effective = [pl for pl in matched
+                     if pl.get("effective_from", "") <= accepted_at]
+        if not effective:
+            return "invalid", "no_revision_effective_at_acceptance", \
+                None
+        used = max(effective,
+                   key=lambda pl: (pl.get("effective_from", ""),
+                                   pl.get("revision", 0)))
+        return "ok", None, used
 
     # Check 2 (linkage among supplied records). Rejected records are
     # judged by check 6, not here; their payloads still count for
@@ -247,6 +297,16 @@ def verify(bundle: dict, config: dict) -> dict:
     if d_supplier_mismatch or d_mandate_mismatch:
         linkage_ok = False
     if r_ref_mismatch or r_exec_mismatch:
+        linkage_ok = False
+    # Amount linkage (v0.4.0): the bank record must carry the closed
+    # mandate's amount and currency.
+    amount_mismatch = False
+    if bank is not None and not bank_mismatch:
+        bp = bank["payload"]
+        if bp.get("amount") != c.get("amount") \
+                or bp.get("currency") != c.get("currency"):
+            amount_mismatch = True
+    if amount_mismatch:
         linkage_ok = False
 
     not_passed = set()
@@ -285,6 +345,9 @@ def verify(bundle: dict, config: dict) -> dict:
         f2 = _f2(NOT, None, "none", "bank_record_execution_mismatch",
                  None)
         not_passed.add(3)
+    elif amount_mismatch:
+        f2 = _f2(NOT, None, "none", "bank_amount_mismatch", None)
+        not_passed.add(3)
     else:
         f2 = _f2(EST, "bank", "bank_attested",
                  "bank_attested_destination_for_execution",
@@ -306,6 +369,10 @@ def verify(bundle: dict, config: dict) -> dict:
         f3 = _f3(NOT, None, "none", "bank_record_execution_mismatch",
                  None, None, None, None, None)
         not_passed.add(4)
+    elif amount_mismatch:
+        f3 = _f3(NOT, None, "none", "bank_amount_mismatch",
+                 None, None, None, None, None)
+        not_passed.add(4)
     else:
         accepted_at = bank["payload"].get("accepted_at", "")
         booked_at = bank["payload"].get("booked_at", "")
@@ -324,18 +391,13 @@ def verify(bundle: dict, config: dict) -> dict:
                      None, None, "accepted_at", None, None)
             not_passed.add(4)
         else:
-            in_force = [a["payload"] for a in approvals
-                        if a["payload"].get("effective_from", "")
-                        <= accepted_at]
-            if not in_force:
-                f3 = _f3(NOT, None, "none", "no_approval_in_force",
-                         None, None, "accepted_at", None, None)
-                not_passed.add(4)
+            state, reason, used = eval_ack(accepted_at)
+            if state != "ok":
+                f3 = _f3(NOT, None, "none", reason, None, None,
+                         "accepted_at", None, None)
             else:
-                current = max(in_force,
-                              key=lambda p: p.get("revision", 0))
                 dest = bank["payload"].get("destination_account_ref")
-                if _resolution(dest, current.get("account_ref"),
+                if _resolution(dest, used.get("account_ref"),
                                mappings, supplier_id,
                                mandate_id) == "unresolved":
                     f3 = _f3(NOT, None, "none",
@@ -343,82 +405,62 @@ def verify(bundle: dict, config: dict) -> dict:
                              None, None, "accepted_at", None, None)
                     not_passed.add(4)
                 else:
-                    # Currency: the revision used must be the one the
-                    # bank acknowledges having received.
-                    used, source = current, "in_force_at_acceptance"
-                    ack_rev = None if ack is None else ack[
-                        "payload"].get("latest_revision_received")
-                    if ack_rev is None:
-                        currency_ok = False
-                    elif ack_rev == current.get("revision"):
-                        currency_ok = True
-                    elif ack_rev > current.get("revision"):
-                        later = [a["payload"] for a in approvals
-                                 if a["payload"].get("revision")
-                                 == ack_rev]
-                        if later:
-                            used, source = later[0], \
-                                "bank_acknowledgment"
-                            currency_ok = True
-                        else:
-                            currency_ok = False
+                    # Counterfactual at booking (never the verdict):
+                    # a different supplied revision in force at
+                    # booked_at than the effective one at acceptance.
+                    counterfactual = None
+                    in_force_booked = [
+                        a["payload"] for a in approvals
+                        if a["payload"].get("effective_from", "")
+                        <= booked_at]
+                    if in_force_booked:
+                        current_booked = max(
+                            in_force_booked,
+                            key=lambda p: p.get("revision", 0))
+                        if current_booked.get("revision") != \
+                                used.get("revision"):
+                            cf_status = _resolution(
+                                dest,
+                                current_booked.get("account_ref"),
+                                mappings, supplier_id, mandate_id)
+                            counterfactual = {
+                                "verdict": EST if cf_status == "equal"
+                                else CON,
+                                "label": "not_the_verdict",
+                                "approval_revision":
+                                    current_booked.get("revision")}
+                    if _resolution(dest, used.get("account_ref"),
+                                   mappings, supplier_id,
+                                   mandate_id) == "equal":
+                        f3 = _f3(
+                            EST, "bank_and_payer",
+                            "bank_attested_and_payer_signed",
+                            "destination_matches_approval_in_force",
+                            used.get("account_ref"),
+                            used.get("revision"), "accepted_at",
+                            "bank_acknowledged_history",
+                            counterfactual)
                     else:
-                        currency_ok = False
-                    if not currency_ok:
-                        f3 = _f3(NOT, None, "none",
-                                 "approval_not_shown_current",
-                                 None, None, "accepted_at", None, None)
-                    else:
-                        # Counterfactual at booking: only a clock
-                        # difference (a different revision in force
-                        # at booked_at than at accepted_at) creates
-                        # one; an acknowledgment-supplied revision
-                        # does not.
-                        counterfactual = None
-                        in_force_booked = [
-                            a["payload"] for a in approvals
-                            if a["payload"].get("effective_from", "")
-                            <= booked_at]
-                        if in_force_booked:
-                            current_booked = max(
-                                in_force_booked,
-                                key=lambda p: p.get("revision", 0))
-                            if current_booked.get("revision") != \
-                                    current.get("revision"):
-                                cf_status = _resolution(
-                                    dest,
-                                    current_booked.get("account_ref"),
-                                    mappings, supplier_id, mandate_id)
-                                counterfactual = {
-                                    "verdict": EST if cf_status == "equal"
-                                    else CON,
-                                    "label": "not_the_verdict",
-                                    "approval_revision":
-                                        current_booked.get("revision")}
-                        if _resolution(dest, used.get("account_ref"),
-                                       mappings, supplier_id,
-                                       mandate_id) == "equal":
-                            f3 = _f3(
-                                EST, "bank_and_payer",
-                                "bank_attested_and_payer_signed",
-                                "destination_matches_approval_in_force",
-                                used.get("account_ref"),
-                                used.get("revision"), "accepted_at",
-                                source, counterfactual)
-                        else:
-                            f3 = _f3(
-                                CON, "bank_and_payer",
-                                "bank_attested_and_payer_signed",
-                                "destination_differs_from_approval"
-                                "_in_force",
-                                used.get("account_ref"),
-                                used.get("revision"), "accepted_at",
-                                source, counterfactual)
+                        f3 = _f3(
+                            CON, "bank_and_payer",
+                            "bank_attested_and_payer_signed",
+                            "destination_differs_from_approval"
+                            "_in_force",
+                            used.get("account_ref"),
+                            used.get("revision"), "accepted_at",
+                            "bank_acknowledged_history",
+                            counterfactual)
 
-    # Check 7: approval currency evidence — a valid acknowledgment for
-    # this supplier and mandate, or no bank record supplied at all.
+    # Check 7 (v3 scope): a valid acknowledgment for this supplier
+    # and mandate, or no bank record supplied at all. The execution,
+    # time and history conditions are finding-3 conditions (eval_ack),
+    # not part of this check.
     raw_bank_any, _ = supplied("bank_record")
-    if raw_bank_any is not None and ack is None:
+    ack_for_case = (
+        ack_env is not None and ack_rej is None
+        and ack_env["payload"].get("supplier_id") == supplier_id
+        and ack_env["payload"].get("mandate_id") == mandate_id)
+    if raw_bank_any is not None and not ack_for_case:
         not_passed.add(7)
 
     # Finding 4: the payee check, as its own finding.
@@ -431,7 +473,8 @@ def verify(bundle: dict, config: dict) -> dict:
     else:
         v = check_resp["payload"]
         f4 = _f4(EST, "bank", "bank_attested", "payee_check_recorded",
-                 v.get("account_ref"), v.get("result"))
+                 v.get("fixture_metadata", {}).get("account_ref"),
+                 v.get("result"))
 
     # Finding 5: the processor's own statement. It never changes
     # findings 2 or 3.

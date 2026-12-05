@@ -64,17 +64,19 @@
     {
       "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
       "payload": {
-        "account_ref": {
-          "issuer": "supplier-bank-ledger",
-          "value": "ACCTREF-SUB-8e02"
+        "fixture_metadata": {
+          "account_ref": {
+            "issuer": "supplier-bank-ledger",
+            "value": "ACCTREF-SUB-8e02"
+          },
+          "checked_at": "2026-11-20T09:55:00Z",
+          "name_queried": "Meridian Components Ltd"
         },
-        "checked_at": "2026-11-20T09:55:00Z",
-        "name_queried": "Meridian Components Ltd",
         "record_type": "payee_check_response",
         "result": "no_match"
       },
       "record_type": "payee_check_response",
-      "signature": "304502207d9cdde43ee2c016df12ef1c09ea7172b214f1309bd65aa44fdde9ad80ff9e20022100c2aaa418dd27a1ccd8a66c8e194a390032eeea9e072f0956c4bfbf5910e846cb",
+      "signature": "30460221009c3c7516032b20621b0d6305e6bd78d6e9e9d47c58bb1a72b561ab437b388f1d022100fd0eda1f17dd24f10aa2a7f41eea53a0fed8518e89007c34103e6323eedd48e7",
       "signer": "bank"
     }
   ]

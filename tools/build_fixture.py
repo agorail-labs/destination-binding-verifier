@@ -147,22 +147,57 @@ def approval(account_ref, revision, effective_from,
                     KEYS[signer])
 
 
-def approval_ack(latest_revision_received):
-    payload = {"record_type": "approval_acknowledgment",
-               "supplier_id": SUPPLIER["id"], "mandate_id": MANDATE_ID,
-               "latest_revision_received": latest_revision_received,
-               "as_of": ACCEPTED_AT}
+def approval_ack(revisions, supplier_id=SUPPLIER["id"],
+                 mandate_id=MANDATE_ID, execution_id=EXECUTION_ID,
+                 as_of=ACCEPTED_AT,
+                 payload_type="approval_acknowledgment"):
+    # v0.4.0: the acknowledgment states, as of the bank's acceptance
+    # time and tied to the execution, each approval revision on file:
+    # its number, the digest of the payer-signed approval, and its
+    # effective time. `revisions` is a list of approval envelopes.
+    entries = [{"revision": e["payload"]["revision"],
+                "digest": hashlib.sha256(
+                    canonical_json(e["payload"])).hexdigest(),
+                "effective_from": e["payload"]["effective_from"]}
+               for e in revisions]
+    payload = {"record_type": payload_type,
+               "supplier_id": supplier_id, "mandate_id": mandate_id,
+               "execution_id": execution_id, "as_of": as_of,
+               "revisions_on_file": entries}
     return envelope("approval_acknowledgment", "bank", payload,
                     KEYS["bank"])
 
 
 def payee_check(account_ref, result):
+    # Only `result` is the response body. The account reference, the
+    # name queried and the check time are fixture metadata (v0.4.0).
     payload = {"record_type": "payee_check_response",
-               "account_ref": account_ref,
-               "name_queried": SUPPLIER["name"], "result": result,
-               "checked_at": "2026-11-20T09:55:00Z"}
+               "result": result,
+               "fixture_metadata": {
+                   "account_ref": account_ref,
+                   "name_queried": SUPPLIER["name"],
+                   "checked_at": "2026-11-20T09:55:00Z"}}
     return envelope("payee_check_response", "bank", payload,
                     KEYS["bank"])
+
+
+def bank_record_with_amount(destination, amount):
+    payload = bank_payload(destination)
+    payload["amount"] = amount
+    return envelope("bank_record", "bank", payload, KEYS["bank"])
+
+
+def closed_mandate_signed_by_payer():
+    # Wrong role on purpose (case_chain_broken): the closed mandate
+    # is signed by the payer, not the agent.
+    payload = {"record_type": "closed_payment_mandate",
+               "mandate_id": MANDATE_ID, "execution_id": EXECUTION_ID,
+               "payee": SUPPLIER,
+               "amount": "18400.00", "currency": "EUR",
+               "invoice_number": "INV-2026-1147",
+               "issued_at": "2026-11-20T10:00:00Z"}
+    return envelope("closed_payment_mandate", "payer", payload,
+                    KEYS["payer"])
 
 
 def bundle(case, arrangement, records):
@@ -198,13 +233,21 @@ def main():
     r = receipt(c)
     base = [m, c, r]
     d1 = approval(AUTH, 1, "2026-11-01T09:05:00Z")
-    ack1 = approval_ack(1)
+    ack1 = approval_ack([d1])
     b_h1 = bank_record(AUTH)   # one signed bank record per history,
     b_h2 = bank_record(SUB)    # reused across arrangements
 
     # A different closed mandate, for the receipt-ref mismatch case.
     c_other = closed_mandate(execution_id=OTHER_EXECUTION_ID)
     other_ref = hashlib.sha256(canonical_json(c_other)).hexdigest()
+
+    d_other_supplier = approval(AUTH, 1, "2026-11-01T09:05:00Z",
+                                supplier_id="sup-999")
+    d_other_issuer = approval(AUTH_OTHER_ISSUER, 1,
+                              "2026-11-01T09:05:00Z")
+    d2_before = approval(NEW, 2, "2026-11-15T00:00:00Z")
+    d2_after = approval(NEW, 2, "2026-11-25T00:00:00Z")
+    d2_between = approval(NEW, 2, "2026-11-20T10:03:00Z")
 
     b_altered = dict(bank_record(AUTH))
     b_altered["record_type"] = "receipt"  # envelope type altered only
@@ -225,13 +268,11 @@ def main():
         # The seven original cases.
         "case_amend_before": bundle(
             "case_amend_before", "B_and_D_amended",
-            base + [bank_record(NEW), d1,
-                    approval(NEW, 2, "2026-11-15T00:00:00Z"),
-                    approval_ack(2)]),
+            base + [bank_record(NEW), d1, d2_before,
+                    approval_ack([d1, d2_before])]),
         "case_amend_after": bundle(
             "case_amend_after", "B_and_D_amended",
-            base + [bank_record(NEW), d1,
-                    approval(NEW, 2, "2026-11-25T00:00:00Z"), ack1]),
+            base + [bank_record(NEW), d1, d2_after, ack1]),
         "case_bank_other_execution": bundle(
             "case_bank_other_execution", "B_and_D",
             base + [bank_record(AUTH, OTHER_EXECUTION_ID), d1, ack1]),
@@ -279,10 +320,8 @@ def main():
              d1]),
         "case_approval_other_supplier": bundle(
             "case_approval_other_supplier", "B_and_D",
-            base + [b_h1,
-                    approval(AUTH, 1, "2026-11-01T09:05:00Z",
-                             supplier_id="sup-999"),
-                    ack1]),
+            base + [b_h1, d_other_supplier,
+                    approval_ack([d_other_supplier])]),
         "case_closed_mandate_other_mandate": bundle(
             "case_closed_mandate_other_mandate", "B_and_D",
             [m, closed_mandate(mandate_id="mandate-9999"),
@@ -293,22 +332,48 @@ def main():
         "case_amend_between_acceptance_and_booking": bundle(
             "case_amend_between_acceptance_and_booking",
             "B_and_D_amended",
-            base + [bank_record(NEW), d1,
-                    approval(NEW, 2, "2026-11-20T10:03:00Z"), ack1]),
+            base + [bank_record(NEW), d1, d2_between, ack1]),
         "case_ack_missing": bundle(
             "case_ack_missing", "B_and_D", base + [b_h1, d1]),
         "case_ack_later_revision": bundle(
             "case_ack_later_revision", "B_and_D_amended",
-            base + [bank_record(NEW), d1,
-                    approval(NEW, 2, "2026-11-25T00:00:00Z"),
-                    approval_ack(2)]),
+            base + [bank_record(NEW), d1, d2_after,
+                    approval_ack([d1, d2_after])]),
+        # v0.4.0: amount linkage control.
+        "case_bank_amount_mismatch": bundle(
+            "case_bank_amount_mismatch", "B_and_D",
+            base + [bank_record_with_amount(AUTH, "18401.00"),
+                    d1, ack1]),
+        # v0.4.0: chain dependence — closed mandate signed by the
+        # payer instead of the agent.
+        "case_chain_broken": bundle(
+            "case_chain_broken", "B_and_D",
+            [m, closed_mandate_signed_by_payer(), r, b_h1, d1, ack1]),
+        # v0.4.0: one case per acknowledgment check failure.
+        "case_ack_wrong_type": bundle(
+            "case_ack_wrong_type", "B_and_D",
+            base + [b_h1, d1,
+                    approval_ack([d1], payload_type="approval_ack")]),
+        "case_ack_wrong_supplier": bundle(
+            "case_ack_wrong_supplier", "B_and_D",
+            base + [b_h1, d1,
+                    approval_ack([d1], supplier_id="sup-999")]),
+        "case_ack_wrong_mandate": bundle(
+            "case_ack_wrong_mandate", "B_and_D",
+            base + [b_h1, d1,
+                    approval_ack([d1], mandate_id="mandate-9999")]),
+        "case_ack_wrong_execution": bundle(
+            "case_ack_wrong_execution", "B_and_D",
+            base + [b_h1, d1, approval_ack(
+                [d1], execution_id=OTHER_EXECUTION_ID)]),
+        "case_ack_wrong_time": bundle(
+            "case_ack_wrong_time", "B_and_D",
+            base + [b_h1, d1, approval_ack([d1], as_of=BOOKED_AT)]),
         # v3 item 5: destination reference.
         "case_issuer_mismatch_no_mapping": bundle(
             "case_issuer_mismatch_no_mapping", "B_and_D",
-            base + [b_h1,
-                    approval(AUTH_OTHER_ISSUER, 1,
-                             "2026-11-01T09:05:00Z"),
-                    ack1]),
+            base + [b_h1, d_other_issuer,
+                    approval_ack([d_other_issuer])]),
     }
     for name, b in bundles.items():
         write_json(GEN / "bundles" / f"{name}_bundle.json", b)

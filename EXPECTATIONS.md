@@ -354,3 +354,46 @@ processor's statement.
    byte-identical generated files (deterministic signing: `cryptography`,
    ECDSA/P-256/SHA-256 with RFC 6979 deterministic nonces,
    `deterministic_signing=True`).
+
+## v0.4.0 corrections (supersede the v3 currency rule above)
+
+1. **Approval in force, from the bank's authenticated history.** The
+   acknowledgment no longer names a single "latest revision received".
+   It is tied to the execution and states, as of the bank's acceptance
+   time, each revision on file: revision number, digest of the
+   payer-signed approval, and its effective time. The verifier derives
+   the effective revision from that history: among the revisions on
+   file, the one with the latest effective time not after acceptance.
+   A revision effective after acceptance never governs the payment.
+   If no revision is effective at acceptance, or the history is
+   missing, or an entry does not match a supplied payer-signed
+   approval (number, digest, effective time), finding 3 is not
+   established. `revision_source` is `bank_acknowledged_history`.
+   **Changed verdict:** `case_ack_later_revision` — v0.3.0 judged the
+   payment against the later revision the bank acknowledged receiving
+   and returned `established`; that was wrong. The later revision was
+   effective only after acceptance, so the payment is judged against
+   revision 1 and finding 3 is now `contradicted`.
+2. **Amount linkage.** The verifier compares amount and currency
+   across the closed mandate and the bank record; a difference fails
+   the linkage and findings 2 and 3 are not established
+   (`bank_amount_mismatch`). Control: `case_bank_amount_mismatch`.
+3. **Acknowledgment checks.** The acknowledgment's signed type,
+   supplier, mandate, execution and time (`as_of` must equal the
+   bank-attested acceptance time) are each verified; each failure
+   leaves finding 3 not established. Cases: `case_ack_wrong_type`,
+   `case_ack_wrong_supplier`, `case_ack_wrong_mandate`,
+   `case_ack_wrong_execution`, `case_ack_wrong_time`.
+4. **Chain dependence.** Findings 1 and 3 require a verified mandate
+   chain (open mandate payer-signed, closed mandate agent-signed, the
+   closed mandate referencing the open one); finding 5 requires the
+   closed mandate for its reference hash. If the chain does not
+   verify, those findings are not established. Case:
+   `case_chain_broken`.
+5. **Payee check.** In the payee-check record, only `result` is the
+   response body; the account reference, the name queried and the
+   check time are fixture metadata, carried under `fixture_metadata`.
+   Check 7 keeps its v3 scope (a valid acknowledgment for this
+   supplier and mandate, or no bank record supplied); the execution,
+   time and history conditions above are finding-3 conditions and are
+   reported in finding 3's reason code, not in check 7.

@@ -119,13 +119,25 @@
       "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
       "payload": {
         "as_of": "2026-11-20T10:02:00Z",
-        "latest_revision_received": 2,
+        "execution_id": "exec-2026-0001",
         "mandate_id": "mandate-2026-001",
         "record_type": "approval_acknowledgment",
+        "revisions_on_file": [
+          {
+            "digest": "fee9b8f5b7a025e69c533ac9be60e446c49bd13d0250ca3f73abd5fec43cfe1a",
+            "effective_from": "2026-11-01T09:05:00Z",
+            "revision": 1
+          },
+          {
+            "digest": "4a0aa7718e9e6566afd26a8775eb6bcc9cb1ec5abc512803fbfeb55b14e82cb0",
+            "effective_from": "2026-11-15T00:00:00Z",
+            "revision": 2
+          }
+        ],
         "supplier_id": "sup-001"
       },
       "record_type": "approval_acknowledgment",
-      "signature": "3045022006c22169459c4da78e604d73ce7e1491ed965cac83d6b8d854e719760cd350fb0221008de5fc31dc97e805a4b578c3b0bc37ac13cd00e4762380d1d16a236461100a49",
+      "signature": "304402201a4da5a5592c318a05578f1e973f73adfe35a81d58a4d2b38f0cb280fef33fb0022072d4c0d70fc67168112b5ad072158b0a4d72f9da2797d8143406705e86696753",
       "signer": "bank"
     }
   ]

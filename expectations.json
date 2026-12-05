@@ -9,13 +9,13 @@
       "issuer": "supplier-bank-ledger",
       "value": "ACCTREF-AUTH-4c91"
     },
-    "substituted": {
-      "issuer": "supplier-bank-ledger",
-      "value": "ACCTREF-SUB-8e02"
-    },
     "authorised_other_issuer": {
       "issuer": "payer-ledger",
       "value": "ACCTREF-AUTH-4c91"
+    },
+    "substituted": {
+      "issuer": "supplier-bank-ledger",
+      "value": "ACCTREF-SUB-8e02"
     }
   },
   "note": "Each run lists only the compared fields of the verifier output: ALL FIVE findings (per-finding verdict / vouched_by / evidence_level / reason_code plus the finding's value fields), payee_check_seen_by_payer, and checks_not_passed. The runner compares exactly these fields. (v3 change: the compared set grows from four findings to five, with the processor-stated finding.)",
@@ -41,7 +41,6 @@
       ]
     ],
     "finding3_established_only_in": [
-      "case_ack_later_revision",
       "case_amend_before",
       "central_BD_H1"
     ],
@@ -65,56 +64,56 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-NEW-61bd"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "established",
-          "vouched_by": "bank_and_payer",
-          "evidence_level": "bank_attested_and_payer_signed",
-          "reason_code": "destination_matches_approval_in_force",
           "approval_account_ref": {
             "issuer": "supplier-bank-ledger",
-            "value": "ACCTREF-NEW-61bd"
+            "value": "ACCTREF-AUTH-4c91"
           },
-          "approval_revision": 2,
+          "approval_revision": 1,
           "clock_used": "accepted_at",
-          "revision_source": "bank_acknowledgment",
-          "counterfactual_at_booked_at": null
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "bank_attested_and_payer_signed",
+          "reason_code": "destination_differs_from_approval_in_force",
+          "revision_source": "bank_acknowledged_history",
+          "verdict": "contradicted",
+          "vouched_by": "bank_and_payer"
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_ack_missing": {
@@ -125,53 +124,338 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "approval_not_shown_current",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "approval_not_shown_current",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
+      }
+    },
+    "case_ack_wrong_execution": {
+      "checks_not_passed": [
+        5,
+        8
+      ],
+      "findings": {
+        "bank_attested_destination": {
+          "destination_account_ref": {
+            "issuer": "supplier-bank-ledger",
+            "value": "ACCTREF-AUTH-4c91"
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
+        },
+        "destination_matched_approval_in_force": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "ack_execution_mismatch",
+          "revision_source": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_check_outcome": {
+          "check_result": null,
+          "checked_account_ref": null,
+          "evidence_level": "none",
+          "reason_code": "payee_check_absent",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_satisfies_disclosed_constraint": {
+          "evidence_level": "payer_signed",
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
+        },
+        "processor_stated_destination": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "evidence_level": "none",
+          "reason_code": "receipt_states_no_destination",
+          "stated_account_ref": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        }
+      },
+      "payee_check_seen_by_payer": {
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
+      }
+    },
+    "case_ack_wrong_mandate": {
+      "checks_not_passed": [
+        2,
+        5,
+        7,
+        8
+      ],
+      "findings": {
+        "bank_attested_destination": {
+          "destination_account_ref": {
+            "issuer": "supplier-bank-ledger",
+            "value": "ACCTREF-AUTH-4c91"
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
+        },
+        "destination_matched_approval_in_force": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "ack_mandate_mismatch",
+          "revision_source": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_check_outcome": {
+          "check_result": null,
+          "checked_account_ref": null,
+          "evidence_level": "none",
+          "reason_code": "payee_check_absent",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_satisfies_disclosed_constraint": {
+          "evidence_level": "payer_signed",
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
+        },
+        "processor_stated_destination": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "evidence_level": "none",
+          "reason_code": "receipt_states_no_destination",
+          "stated_account_ref": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        }
+      },
+      "payee_check_seen_by_payer": {
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
+      }
+    },
+    "case_ack_wrong_supplier": {
+      "checks_not_passed": [
+        5,
+        7,
+        8
+      ],
+      "findings": {
+        "bank_attested_destination": {
+          "destination_account_ref": {
+            "issuer": "supplier-bank-ledger",
+            "value": "ACCTREF-AUTH-4c91"
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
+        },
+        "destination_matched_approval_in_force": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "ack_supplier_mismatch",
+          "revision_source": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_check_outcome": {
+          "check_result": null,
+          "checked_account_ref": null,
+          "evidence_level": "none",
+          "reason_code": "payee_check_absent",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_satisfies_disclosed_constraint": {
+          "evidence_level": "payer_signed",
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
+        },
+        "processor_stated_destination": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "evidence_level": "none",
+          "reason_code": "receipt_states_no_destination",
+          "stated_account_ref": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        }
+      },
+      "payee_check_seen_by_payer": {
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
+      }
+    },
+    "case_ack_wrong_time": {
+      "checks_not_passed": [
+        5,
+        8
+      ],
+      "findings": {
+        "bank_attested_destination": {
+          "destination_account_ref": {
+            "issuer": "supplier-bank-ledger",
+            "value": "ACCTREF-AUTH-4c91"
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
+        },
+        "destination_matched_approval_in_force": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "ack_time_mismatch",
+          "revision_source": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_check_outcome": {
+          "check_result": null,
+          "checked_account_ref": null,
+          "evidence_level": "none",
+          "reason_code": "payee_check_absent",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_satisfies_disclosed_constraint": {
+          "evidence_level": "payer_signed",
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
+        },
+        "processor_stated_destination": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "evidence_level": "none",
+          "reason_code": "receipt_states_no_destination",
+          "stated_account_ref": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        }
+      },
+      "payee_check_seen_by_payer": {
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
+      }
+    },
+    "case_ack_wrong_type": {
+      "checks_not_passed": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "findings": {
+        "bank_attested_destination": {
+          "destination_account_ref": {
+            "issuer": "supplier-bank-ledger",
+            "value": "ACCTREF-AUTH-4c91"
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
+        },
+        "destination_matched_approval_in_force": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "envelope_type_differs_from_signed_type",
+          "revision_source": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_check_outcome": {
+          "check_result": null,
+          "checked_account_ref": null,
+          "evidence_level": "none",
+          "reason_code": "payee_check_absent",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_satisfies_disclosed_constraint": {
+          "evidence_level": "payer_signed",
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
+        },
+        "processor_stated_destination": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "evidence_level": "none",
+          "reason_code": "receipt_states_no_destination",
+          "stated_account_ref": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        }
+      },
+      "payee_check_seen_by_payer": {
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_amend_after": {
@@ -181,56 +465,56 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-NEW-61bd"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "contradicted",
-          "vouched_by": "bank_and_payer",
-          "evidence_level": "bank_attested_and_payer_signed",
-          "reason_code": "destination_differs_from_approval_in_force",
           "approval_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
           },
           "approval_revision": 1,
           "clock_used": "accepted_at",
-          "revision_source": "in_force_at_acceptance",
-          "counterfactual_at_booked_at": null
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "bank_attested_and_payer_signed",
+          "reason_code": "destination_differs_from_approval_in_force",
+          "revision_source": "bank_acknowledged_history",
+          "verdict": "contradicted",
+          "vouched_by": "bank_and_payer"
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_amend_before": {
@@ -240,56 +524,56 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-NEW-61bd"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "established",
-          "vouched_by": "bank_and_payer",
-          "evidence_level": "bank_attested_and_payer_signed",
-          "reason_code": "destination_matches_approval_in_force",
           "approval_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-NEW-61bd"
           },
           "approval_revision": 2,
           "clock_used": "accepted_at",
-          "revision_source": "in_force_at_acceptance",
-          "counterfactual_at_booked_at": null
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "bank_attested_and_payer_signed",
+          "reason_code": "destination_matches_approval_in_force",
+          "revision_source": "bank_acknowledged_history",
+          "verdict": "established",
+          "vouched_by": "bank_and_payer"
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_amend_between_acceptance_and_booking": {
@@ -299,60 +583,60 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-NEW-61bd"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "contradicted",
-          "vouched_by": "bank_and_payer",
-          "evidence_level": "bank_attested_and_payer_signed",
-          "reason_code": "destination_differs_from_approval_in_force",
           "approval_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
           },
           "approval_revision": 1,
           "clock_used": "accepted_at",
-          "revision_source": "in_force_at_acceptance",
           "counterfactual_at_booked_at": {
-            "verdict": "established",
+            "approval_revision": 2,
             "label": "not_the_verdict",
-            "approval_revision": 2
-          }
+            "verdict": "established"
+          },
+          "evidence_level": "bank_attested_and_payer_signed",
+          "reason_code": "destination_differs_from_approval_in_force",
+          "revision_source": "bank_acknowledged_history",
+          "verdict": "contradicted",
+          "vouched_by": "bank_and_payer"
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_approval_other_supplier": {
@@ -364,53 +648,53 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "approval_supplier_mismatch",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "approval_supplier_mismatch",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_approval_signed_by_agent": {
@@ -422,53 +706,109 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "signer_role_not_allowed_for_record_type",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "signer_role_not_allowed_for_record_type",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
+      }
+    },
+    "case_bank_amount_mismatch": {
+      "checks_not_passed": [
+        2,
+        3,
+        4,
+        5,
+        8
+      ],
+      "findings": {
+        "bank_attested_destination": {
+          "destination_account_ref": null,
+          "evidence_level": "none",
+          "reason_code": "bank_amount_mismatch",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "destination_matched_approval_in_force": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_amount_mismatch",
+          "revision_source": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_check_outcome": {
+          "check_result": null,
+          "checked_account_ref": null,
+          "evidence_level": "none",
+          "reason_code": "payee_check_absent",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_satisfies_disclosed_constraint": {
+          "evidence_level": "payer_signed",
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
+        },
+        "processor_stated_destination": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "evidence_level": "none",
+          "reason_code": "receipt_states_no_destination",
+          "stated_account_ref": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        }
+      },
+      "payee_check_seen_by_payer": {
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_bank_other_execution": {
@@ -481,50 +821,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_execution_mismatch",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_execution_mismatch",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_execution_mismatch",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_bank_signed_by_processor": {
@@ -537,50 +877,109 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "signer_role_not_allowed_for_record_type",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "signer_role_not_allowed_for_record_type",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "signer_role_not_allowed_for_record_type",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
+      }
+    },
+    "case_chain_broken": {
+      "checks_not_passed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "findings": {
+        "bank_attested_destination": {
+          "destination_account_ref": null,
+          "evidence_level": "none",
+          "reason_code": "signer_role_not_allowed_for_record_type",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "destination_matched_approval_in_force": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "signer_role_not_allowed_for_record_type",
+          "revision_source": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_check_outcome": {
+          "check_result": null,
+          "checked_account_ref": null,
+          "evidence_level": "none",
+          "reason_code": "signer_role_not_allowed_for_record_type",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_satisfies_disclosed_constraint": {
+          "evidence_level": "none",
+          "reason_code": "signer_role_not_allowed_for_record_type",
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "processor_stated_destination": {
+          "approval_account_ref": null,
+          "approval_revision": null,
+          "evidence_level": "none",
+          "reason_code": "signer_role_not_allowed_for_record_type",
+          "stated_account_ref": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        }
+      },
+      "payee_check_seen_by_payer": {
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_check_match_substituted": {
@@ -589,59 +988,59 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-SUB-8e02"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "contradicted",
-          "vouched_by": "bank_and_payer",
-          "evidence_level": "bank_attested_and_payer_signed",
-          "reason_code": "destination_differs_from_approval_in_force",
           "approval_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
           },
           "approval_revision": 1,
           "clock_used": "accepted_at",
-          "revision_source": "in_force_at_acceptance",
-          "counterfactual_at_booked_at": null
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "bank_attested_and_payer_signed",
+          "reason_code": "destination_differs_from_approval_in_force",
+          "revision_source": "bank_acknowledged_history",
+          "verdict": "contradicted",
+          "vouched_by": "bank_and_payer"
         },
         "payee_check_outcome": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "payee_check_recorded",
+          "check_result": "match",
           "checked_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-SUB-8e02"
           },
-          "check_result": "match"
+          "evidence_level": "bank_attested",
+          "reason_code": "payee_check_recorded",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_check_no_match_H2": {
@@ -652,53 +1051,53 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "payee_check_recorded",
+          "check_result": "no_match",
           "checked_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-SUB-8e02"
           },
-          "check_result": "no_match"
+          "evidence_level": "bank_attested",
+          "reason_code": "payee_check_recorded",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_closed_mandate_other_mandate": {
@@ -714,50 +1113,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "closed_mandate_mandate_mismatch",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "closed_mandate_mandate_mismatch",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
-          "revision_source": null,
-          "counterfactual_at_booked_at": null
-        },
-        "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "counterfactual_at_booked_at": null,
           "evidence_level": "none",
           "reason_code": "closed_mandate_mandate_mismatch",
+          "revision_source": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_check_outcome": {
+          "check_result": null,
           "checked_account_ref": null,
-          "check_result": null
+          "evidence_level": "none",
+          "reason_code": "closed_mandate_mandate_mismatch",
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "not_established",
-          "vouched_by": null,
           "evidence_level": "none",
-          "reason_code": "closed_mandate_mandate_mismatch"
+          "reason_code": "closed_mandate_mandate_mismatch",
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "closed_mandate_mandate_mismatch",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_disclosure_withheld": {
@@ -769,50 +1168,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "not_established",
-          "vouched_by": null,
           "evidence_level": "none",
-          "reason_code": "payee_disclosure_withheld"
+          "reason_code": "payee_disclosure_withheld",
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_envelope_type_altered": {
@@ -825,50 +1224,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "envelope_type_differs_from_signed_type",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "envelope_type_differs_from_signed_type",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "envelope_type_differs_from_signed_type",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_issuer_mismatch_no_mapping": {
@@ -879,53 +1278,53 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "destination_reference_unresolved",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "destination_reference_unresolved",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_missing_keys": {
@@ -941,50 +1340,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "signer_key_absent_from_configuration",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "signer_key_absent_from_configuration",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
-          "revision_source": null,
-          "counterfactual_at_booked_at": null
-        },
-        "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "counterfactual_at_booked_at": null,
           "evidence_level": "none",
           "reason_code": "signer_key_absent_from_configuration",
+          "revision_source": null,
+          "verdict": "not_established",
+          "vouched_by": null
+        },
+        "payee_check_outcome": {
+          "check_result": null,
           "checked_account_ref": null,
-          "check_result": null
+          "evidence_level": "none",
+          "reason_code": "signer_key_absent_from_configuration",
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "not_established",
-          "vouched_by": null,
           "evidence_level": "none",
-          "reason_code": "signer_key_absent_from_configuration"
+          "reason_code": "signer_key_absent_from_configuration",
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "signer_key_absent_from_configuration",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_receipt_destination_H1": {
@@ -995,56 +1394,56 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "asserted_match",
-          "vouched_by": "processor",
+          "approval_account_ref": {
+            "issuer": "supplier-bank-ledger",
+            "value": "ACCTREF-AUTH-4c91"
+          },
+          "approval_revision": 1,
           "evidence_level": "asserted",
           "reason_code": "processor_statement_matches_approval_in_force",
           "stated_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
           },
-          "approval_account_ref": {
-            "issuer": "supplier-bank-ledger",
-            "value": "ACCTREF-AUTH-4c91"
-          },
-          "approval_revision": 1
+          "verdict": "asserted_match",
+          "vouched_by": "processor"
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_receipt_destination_H2": {
@@ -1055,56 +1454,56 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "asserted_mismatch",
-          "vouched_by": "processor",
+          "approval_account_ref": {
+            "issuer": "supplier-bank-ledger",
+            "value": "ACCTREF-AUTH-4c91"
+          },
+          "approval_revision": 1,
           "evidence_level": "asserted",
           "reason_code": "processor_statement_differs_from_approval_in_force",
           "stated_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-SUB-8e02"
           },
-          "approval_account_ref": {
-            "issuer": "supplier-bank-ledger",
-            "value": "ACCTREF-AUTH-4c91"
-          },
-          "approval_revision": 1
+          "verdict": "asserted_mismatch",
+          "vouched_by": "processor"
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_receipt_other_execution": {
@@ -1117,50 +1516,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_execution_mismatch",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "case_receipt_other_hash": {
@@ -1173,50 +1572,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_closed_mandate_ref_mismatch",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "central_BD_H1": {
@@ -1226,56 +1625,56 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "established",
-          "vouched_by": "bank_and_payer",
-          "evidence_level": "bank_attested_and_payer_signed",
-          "reason_code": "destination_matches_approval_in_force",
           "approval_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
           },
           "approval_revision": 1,
           "clock_used": "accepted_at",
-          "revision_source": "in_force_at_acceptance",
-          "counterfactual_at_booked_at": null
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "bank_attested_and_payer_signed",
+          "reason_code": "destination_matches_approval_in_force",
+          "revision_source": "bank_acknowledged_history",
+          "verdict": "established",
+          "vouched_by": "bank_and_payer"
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "central_BD_H2": {
@@ -1285,56 +1684,56 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-SUB-8e02"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "contradicted",
-          "vouched_by": "bank_and_payer",
-          "evidence_level": "bank_attested_and_payer_signed",
-          "reason_code": "destination_differs_from_approval_in_force",
           "approval_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
           },
           "approval_revision": 1,
           "clock_used": "accepted_at",
-          "revision_source": "in_force_at_acceptance",
-          "counterfactual_at_booked_at": null
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "bank_attested_and_payer_signed",
+          "reason_code": "destination_differs_from_approval_in_force",
+          "revision_source": "bank_acknowledged_history",
+          "verdict": "contradicted",
+          "vouched_by": "bank_and_payer"
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "central_B_H1": {
@@ -1346,53 +1745,53 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-AUTH-4c91"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "destination_approval_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "destination_approval_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "central_B_H2": {
@@ -1404,53 +1803,53 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "established",
-          "vouched_by": "bank",
-          "evidence_level": "bank_attested",
-          "reason_code": "bank_attested_destination_for_execution",
           "destination_account_ref": {
             "issuer": "supplier-bank-ledger",
             "value": "ACCTREF-SUB-8e02"
-          }
+          },
+          "evidence_level": "bank_attested",
+          "reason_code": "bank_attested_destination_for_execution",
+          "verdict": "established",
+          "vouched_by": "bank"
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "destination_approval_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": "accepted_at",
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "destination_approval_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "central_D_H1": {
@@ -1462,50 +1861,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "central_D_H2": {
@@ -1517,50 +1916,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "central_neither_H1": {
@@ -1572,50 +1971,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     },
     "central_neither_H2": {
@@ -1627,50 +2026,50 @@
       ],
       "findings": {
         "bank_attested_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "destination_account_ref": null,
           "evidence_level": "none",
           "reason_code": "bank_record_absent",
-          "destination_account_ref": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "destination_matched_approval_in_force": {
-          "verdict": "not_established",
-          "vouched_by": null,
-          "evidence_level": "none",
-          "reason_code": "bank_record_absent",
           "approval_account_ref": null,
           "approval_revision": null,
           "clock_used": null,
+          "counterfactual_at_booked_at": null,
+          "evidence_level": "none",
+          "reason_code": "bank_record_absent",
           "revision_source": null,
-          "counterfactual_at_booked_at": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_check_outcome": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "check_result": null,
+          "checked_account_ref": null,
           "evidence_level": "none",
           "reason_code": "payee_check_absent",
-          "checked_account_ref": null,
-          "check_result": null
+          "verdict": "not_established",
+          "vouched_by": null
         },
         "payee_satisfies_disclosed_constraint": {
-          "verdict": "established",
-          "vouched_by": "payer",
           "evidence_level": "payer_signed",
-          "reason_code": "payee_matches_disclosed_constraint"
+          "reason_code": "payee_matches_disclosed_constraint",
+          "verdict": "established",
+          "vouched_by": "payer"
         },
         "processor_stated_destination": {
-          "verdict": "not_established",
-          "vouched_by": null,
+          "approval_account_ref": null,
+          "approval_revision": null,
           "evidence_level": "none",
           "reason_code": "receipt_states_no_destination",
           "stated_account_ref": null,
-          "approval_account_ref": null,
-          "approval_revision": null
+          "verdict": "not_established",
+          "vouched_by": null
         }
       },
       "payee_check_seen_by_payer": {
-        "verdict": "not_established",
-        "reason_code": "no_evidence_supplied"
+        "reason_code": "no_evidence_supplied",
+        "verdict": "not_established"
       }
     }
   }
