@@ -7,14 +7,14 @@
       "website": "https://meridian-components.example"
     },
     "payment_amount": {
-      "amount": 18400,
+      "amount": 1840000,
       "currency": "EUR"
     },
     "payment_instrument": {
       "id": "pi-1",
       "type": "credit"
     },
-    "transaction_id": "exec-2026-0001",
+    "transaction_id": "g2hAGB5YMuS3M0DT2TMxxTTsIwdgevUX5LnYXYpHSk8",
     "vct": "mandate.payment.1"
   },
   "open_mandate_payload": {
@@ -23,8 +23,8 @@
         "crv": "P-256",
         "kid": "agent-key-1",
         "kty": "EC",
-        "x": "N-dD3Ax2I0gWhlk4CWJLbkwgRJ_02_VTnMHmtgDv1OI",
-        "y": "76r9WCOHiJb5wyLRStqK9KW-gQK2py3LhMJjJtDpY_w"
+        "x": "OtK-rKejD72nr3ZSgaLON3KKhBw8wsZKpXuLvfse1Yc",
+        "y": "0apgKLrqjIPfQJw11VNV0ajpBpXbd39p_PS-u1HPtwc"
       }
     },
     "constraints": [
@@ -40,19 +40,19 @@
       },
       {
         "currency": "EUR",
-        "max": 50000,
+        "max": 5000000,
         "type": "payment.amount_range"
       }
     ],
     "vct": "mandate.payment.open.1"
   },
   "receipt_payload": {
-    "iat": 1796439852,
+    "iat": 1796462995,
     "iss": "",
-    "network_confirmation_id": "32970847-c365-4bdd-8406-d21b2c737f93",
-    "payment_id": "32970847-c365-4bdd-8406-d21b2c737f93",
-    "psp_confirmation_id": "32970847-c365-4bdd-8406-d21b2c737f93",
-    "reference": "f9af5cb40f2e80303e2f466b578d4940db182b01682d8cd0e9744a9142cb11f7",
+    "network_confirmation_id": "3c2c85c6-77cf-40a7-8474-05fb5281ee6f",
+    "payment_id": "3c2c85c6-77cf-40a7-8474-05fb5281ee6f",
+    "psp_confirmation_id": "3c2c85c6-77cf-40a7-8474-05fb5281ee6f",
+    "reference": "cfa5f1643fcd5ed8f47373936f1cab85e192ea894cc45c722957970b4c9ed43a",
     "status": "Success"
   }
 }

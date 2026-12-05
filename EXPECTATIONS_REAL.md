@@ -178,3 +178,8 @@ payee_check_outcome not_run.
    scheme field; the request reference, timestamp, name checked and
    IBAN checked are fixture metadata, carried under
    `fixture_metadata`.
+   Under the documented construction the `transaction_id` is a
+   per-minting value (it hashes the open mandate token, whose salts
+   are fresh per minting), so it joins `iat`/`exp` and the receipt
+   confirmation identifiers in the excluded volatile fields when
+   verified payloads are compared across rebuilds.

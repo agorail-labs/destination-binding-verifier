@@ -27,6 +27,7 @@
     }
   ],
   "bank": null,
+  "fixture_execution_ref": "exec-2026-0001",
   "run": "rr_central_D_B",
   "v": null
 }

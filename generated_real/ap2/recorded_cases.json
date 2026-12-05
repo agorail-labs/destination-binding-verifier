@@ -27,7 +27,8 @@
   },
   "rr_payee_identity_variation": {
     "payload_diff_fields": [
-      "payee"
+      "payee",
+      "transaction_id"
     ],
     "payload_diff_subfields": {
       "payee": [

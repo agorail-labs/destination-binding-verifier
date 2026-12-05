@@ -15,12 +15,47 @@
   "runs": {
     "rr_ack_later_revision": {
       "f2": "established:C",
-      "f3": "established",
+      "f3": "contradicted",
       "f4": "not_run",
       "f5": "not_established",
       "mc": "established"
     },
     "rr_ack_missing": {
+      "f2": "established:A",
+      "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_ack_wrong_execution": {
+      "f2": "established:A",
+      "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_ack_wrong_mandate": {
+      "f2": "established:A",
+      "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_ack_wrong_supplier": {
+      "f2": "established:A",
+      "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_ack_wrong_time": {
+      "f2": "established:A",
+      "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_ack_wrong_type": {
       "f2": "established:A",
       "f3": "not_established",
       "f4": "not_run",
@@ -38,6 +73,14 @@
       "f2": "established:C",
       "f3": "contradicted",
       "f3_counterfactual_at_booking": "would_be_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_amount_mismatch": {
+      "amount_check": "failed",
+      "f2": "not_established",
+      "f3": "not_established",
       "f4": "not_run",
       "f5": "not_established",
       "mc": "established"
@@ -105,6 +148,13 @@
       "f5": "not_established",
       "mc": "established"
     },
+    "rr_chain_broken": {
+      "f2": "established:A",
+      "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "not_established"
+    },
     "rr_check_match_substituted": {
       "f2": "established:B",
       "f3": "contradicted",
@@ -116,6 +166,20 @@
       "f2": "established:B",
       "f3": "contradicted",
       "f4": "no_match_asserted",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_no_acceptance_time": {
+      "f2": "established:A",
+      "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_no_creditor_account": {
+      "f2": "not_established",
+      "f3": "not_established",
+      "f4": "not_run",
       "f5": "not_established",
       "mc": "established"
     },

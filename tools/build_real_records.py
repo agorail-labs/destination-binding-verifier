@@ -23,6 +23,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import sys
@@ -82,7 +83,7 @@ REF = {"A": {"issuer": "IBAN", "value": IBAN_A},
 UETR = "123e4567-e89b-42d3-a456-426614174000"
 
 VOLATILE = ["iat", "exp", "payment_id", "psp_confirmation_id",
-            "network_confirmation_id"]
+            "network_confirmation_id", "transaction_id"]
 
 
 def write_json(path: Path, obj) -> None:
@@ -110,25 +111,34 @@ def make_key(kid):
     return JWK.from_json(json.dumps(d))
 
 
-def closed_mandate(website=SUPPLIER_SITE):
+def closed_mandate(website=SUPPLIER_SITE, transaction_id=None):
     return PaymentMandate(
-        transaction_id=EXECUTION_ID,
+        transaction_id=transaction_id,
         payee=Merchant(id=SUPPLIER_ID, name=SUPPLIER_NAME,
                        website=website),
-        payment_amount=Amount(amount=18400, currency="EUR"),
+        # AP2 amounts are minor units: 1840000 = 18400.00 EUR, the
+        # same value the bank messages carry in decimal form.
+        payment_amount=Amount(amount=1840000, currency="EUR"),
         payment_instrument=PaymentInstrument(id="pi-1", type="credit"))
 
 
-def build_chain(holder, user_key, agent_key, closed):
+def build_chain(holder, user_key, agent_key, website=SUPPLIER_SITE):
     open_tok = holder.create(
         payloads=[OpenPaymentMandate(
             constraints=[
                 AllowedPayees(allowed=[Merchant(
                     id=SUPPLIER_ID, name=SUPPLIER_NAME,
-                    website=SUPPLIER_SITE)]),
-                AmountRange(currency="EUR", max=50000)],
+                    website=website)]),
+                AmountRange(currency="EUR", max=5000000)],
             cnf=make_cnf(agent_key))],
         issuer_key=user_key)
+    # The pinned model documents transaction_id as the
+    # base64url-encoded hash of the checkout token; here the
+    # checkout token is the open mandate token just created.
+    txid = base64.urlsafe_b64encode(
+        hashlib.sha256(open_tok.encode()).digest()
+        ).rstrip(b"=").decode()
+    closed = closed_mandate(website=website, transaction_id=txid)
     # Positional: present(holder_key, <chain token>, payloads, ...).
     return holder.present(agent_key, open_tok, [closed],
                           aud="merchant", nonce="merchant-nonce")
@@ -152,9 +162,10 @@ def build_ap2():
     mpp_pub = JWK.from_json(mpp_key.export_public())
     holder = MandateClient()
 
-    closed = closed_mandate()
-    chain_tok = build_chain(holder, user_key, agent_key, closed)
+    chain_tok = build_chain(holder, user_key, agent_key)
     payloads, violations = verify_chain(holder, chain_tok, user_pub)
+    closed = closed_mandate(transaction_id=payloads[1][
+        "transaction_id"])
 
     receipt_client = ReceiptClient()
     reference = sha256_hex(chain_tok.encode())
@@ -169,7 +180,7 @@ def build_ap2():
         is_payment_receipt=True)
 
     # Identical-input rebuild: payload content identical, bytes differ.
-    chain_tok2 = build_chain(holder, user_key, agent_key, closed)
+    chain_tok2 = build_chain(holder, user_key, agent_key)
     payloads2, violations2 = verify_chain(holder, chain_tok2, user_pub)
     identity = {
         "token_bytes_equal": chain_tok == chain_tok2,
@@ -185,6 +196,10 @@ def build_ap2():
                  "agent": json.loads(agent_key.export_public()),
                  "mpp": json.loads(mpp_key.export_public())}})
     write_text(GEN / "ap2" / "chain_token.txt", chain_tok)
+    mid = len(chain_tok) // 2
+    altered_tok = chain_tok[:mid] + (
+        "A" if chain_tok[mid] != "A" else "B") + chain_tok[mid + 1:]
+    write_text(GEN / "ap2" / "chain_token_altered.txt", altered_tok)
     write_text(GEN / "ap2" / "receipt_jwt.txt", receipt_jwt)
     write_json(GEN / "ap2" / "verified_payloads.json", {
         "_simulation": SIM,
@@ -206,7 +221,7 @@ def build_ap2():
         m = PaymentMandate(
             transaction_id="tx_1",
             payee=Merchant(name=SUPPLIER_NAME, id=SUPPLIER_ID),
-            payment_amount=Amount(amount=18400, currency="EUR"),
+            payment_amount=Amount(amount=1840000, currency="EUR"),
             payment_instrument=PaymentInstrument(id="pi-1",
                                                  type="credit"),
             destination_account=IBAN_B)
@@ -222,8 +237,8 @@ def build_ap2():
 
     # Recorded case 2: the closest destination-adjacent variation the
     # model allows — payee website — diffs exactly one payload field.
-    closed_alt = closed_mandate(website=SUPPLIER_SITE_ALT)
-    chain_alt = build_chain(holder, user_key, agent_key, closed_alt)
+    chain_alt = build_chain(holder, user_key, agent_key,
+                            website=SUPPLIER_SITE_ALT)
     payloads_alt, _ = verify_chain(holder, chain_alt, user_pub)
     diff_fields = sorted(
         k for k in set(payloads[1]) | set(payloads_alt[1])
@@ -259,7 +274,7 @@ def el(parent, tag, text=None):
     return e
 
 
-def pain002_xml(end_to_end=EXECUTION_ID):
+def pain002_xml(end_to_end=EXECUTION_ID, include_acceptance=True):
     doc = etree.Element("Document", nsmap={None: NS_PAIN})
     rpt = el(doc, "CstmrPmtStsRpt")
     hdr = el(rpt, "GrpHdr")
@@ -278,13 +293,18 @@ def pain002_xml(end_to_end=EXECUTION_ID):
     el(tx, "OrgnlEndToEndId", end_to_end)
     el(tx, "OrgnlUETR", UETR)
     el(tx, "TxSts", "ACCP")
-    el(tx, "AccptncDtTm", ACCEPTED_AT)
+    if include_acceptance:
+        el(tx, "AccptncDtTm", ACCEPTED_AT)
     el(tx, "AcctSvcrRef", "bankref-2026-0001")
     return etree.tostring(doc, xml_declaration=True, encoding="UTF-8",
                           pretty_print=True).decode()
 
 
-def camt053_xml(iban, end_to_end=EXECUTION_ID):
+BOOKED_DT = "2026-11-20T10:05:00Z"
+
+
+def camt053_xml(iban, end_to_end=EXECUTION_ID, creditor=True,
+                amount=AMOUNT):
     doc = etree.Element("Document", nsmap={None: NS_CAMT})
     stmt_root = el(doc, "BkToCstmrStmt")
     hdr = el(stmt_root, "GrpHdr")
@@ -297,24 +317,28 @@ def camt053_xml(iban, end_to_end=EXECUTION_ID):
     acct_id = el(acct, "Id")
     el(acct_id, "IBAN", PAYER_IBAN)
     el(acct, "Ccy", "EUR")
-    for code, amount in (("OPBD", "50000.00"), ("CLBD", "31600.00")):
+    for code, bal_amount in (("OPBD", "50000.00"),
+                             ("CLBD", "31600.00")):
         bal = el(stmt, "Bal")
         tp = el(bal, "Tp")
         cd = el(tp, "CdOrPrtry")
         el(cd, "Cd", code)
-        amt = el(bal, "Amt", amount)
+        amt = el(bal, "Amt", bal_amount)
         amt.set("Ccy", "EUR")
         el(bal, "CdtDbtInd", "CRDT")
         dt = el(bal, "Dt")
         el(dt, "Dt", BOOKED_DATE)
     ntry = el(stmt, "Ntry")
-    amt = el(ntry, "Amt", AMOUNT)
+    amt = el(ntry, "Amt", amount)
     amt.set("Ccy", "EUR")
     el(ntry, "CdtDbtInd", "DBIT")
     sts = el(ntry, "Sts")
     el(sts, "Cd", "BOOK")
+    # BookgDt is a DateAndDateTime2Choice: the schema permits a
+    # date-time, so the booking time is attested at the same
+    # granularity as the acceptance time (v0.4.0).
     bdt = el(ntry, "BookgDt")
-    el(bdt, "Dt", BOOKED_DATE)
+    el(bdt, "DtTm", BOOKED_DT)
     el(ntry, "AcctSvcrRef", "bankref-2026-0001")
     # BkTxCd is mandatory in ReportEntry10 (no minOccurs=0 in the
     # base schema): PMNT / ICDT / ESCT = issued SEPA credit transfer.
@@ -333,13 +357,14 @@ def camt053_xml(iban, end_to_end=EXECUTION_ID):
     el(refs, "EndToEndId", end_to_end)
     el(refs, "UETR", UETR)
     el(refs, "TxId", "tx-2026-0001")
-    tamt = el(txd, "Amt", AMOUNT)
+    tamt = el(txd, "Amt", amount)
     tamt.set("Ccy", "EUR")
     el(txd, "CdtDbtInd", "DBIT")
     parties = el(txd, "RltdPties")
-    cdtr_acct = el(parties, "CdtrAcct")
-    cid = el(cdtr_acct, "Id")
-    el(cid, "IBAN", iban)
+    if creditor:
+        cdtr_acct = el(parties, "CdtrAcct")
+        cid = el(cdtr_acct, "Id")
+        el(cid, "IBAN", iban)
     return etree.tostring(doc, xml_declaration=True, encoding="UTF-8",
                           pretty_print=True).decode()
 
@@ -370,6 +395,9 @@ def build_bank():
         docs[f"camt053_{label}"] = c
     docs["camt053_other_execution"] = camt053_xml(
         IBAN_A, end_to_end=OTHER_EXECUTION_ID)
+    docs["pain002_noacc"] = pain002_xml(include_acceptance=False)
+    docs["camt053_noacct"] = camt053_xml(IBAN_A, creditor=False)
+    docs["camt053_amount"] = camt053_xml(IBAN_B, amount="18401.00")
     for name, xml_text in docs.items():
         xsd = ("pain.002.001.10.xsd" if name.startswith("pain002")
                else "camt.053.001.08.xsd")
@@ -390,31 +418,43 @@ def build_bank():
 # ------------------------------------------------------------------ V
 
 def vop_body(result, checked_iban):
+    # Only partyNameMatch is a scheme field. The request reference,
+    # timestamp, name checked and IBAN checked are fixture metadata
+    # (v0.4.0).
     return {"_format": "EPC verification-of-payee response body "
                        "(DS-03 shape), unsigned, as the scheme "
                        "specifies; produced by the fixture acting "
                        "as the responding PSP",
-            "requestReference": "vop-req-2026-0001",
-            "responseTimestamp": "2026-11-20T09:55:00Z",
             "partyNameMatch": result,
-            "nameChecked": SUPPLIER_NAME,
-            "ibanChecked": checked_iban}
+            "fixture_metadata": {
+                "requestReference": "vop-req-2026-0001",
+                "responseTimestamp": "2026-11-20T09:55:00Z",
+                "nameChecked": SUPPLIER_NAME,
+                "ibanChecked": checked_iban}}
 
 
 # ------------------------------------------------------------- bundles
 
-def bank_ref(label, camt_name=None):
+def bank_ref(label, camt_name=None, pain_name=None):
     camt = camt_name or f"camt053_{label}"
-    return {"pain002": {"xml_file": f"bank/pain002_{label}.xml",
-                        "seal_file": f"bank/pain002_{label}.seal.json"},
+    pain = pain_name or f"pain002_{label}"
+    return {"pain002": {"xml_file": f"bank/{pain}.xml",
+                        "seal_file": f"bank/{pain}.seal.json"},
             "camt053": {"xml_file": f"bank/{camt}.xml",
                         "seal_file": f"bank/{camt}.seal.json"}}
 
 
 def bundle(run, bank=None, approvals=None, ack=None, v=None,
-           camt_xml_override=None):
+           camt_xml_override=None, chain_file=None):
     b = {"_simulation": SIM, "run": run,
-         "ap2": {"chain_token_file": "ap2/chain_token.txt",
+         # Fixture convention, defined by no standard: the reference
+         # that links the AP2 payment to the bank execution. It is
+         # carried as the end-to-end identifier in the bank messages
+         # and as the execution identifier in the fixture approval
+         # and acknowledgment.
+         "fixture_execution_ref": EXECUTION_ID,
+         "ap2": {"chain_token_file": chain_file
+                 or "ap2/chain_token.txt",
                  "receipt_file": "ap2/receipt_jwt.txt",
                  "payloads_file": "ap2/verified_payloads.json",
                  "verification_file": "ap2/verification.json"},
@@ -431,8 +471,12 @@ def d(rev, ref, eff):
 
 def build_bundles(docs):
     d1 = d(1, REF["A"], "2026-11-01T09:05:00Z")
-    ack1 = fx.approval_ack(1)
-    ack2 = fx.approval_ack(2)
+    d2_before = d(2, REF["C"], "2026-11-15T00:00:00Z")
+    d2_between = d(2, REF["C"], "2026-11-20T10:03:00Z")
+    d2_late = d(2, REF["C"], "2026-11-25T00:00:00Z")
+    ack1 = fx.approval_ack([d1])
+    ack2 = fx.approval_ack([d1, d2_before])
+    ack_late = fx.approval_ack([d1, d2_late])
     runs = {
         "rr_central_neither_A": bundle("rr_central_neither_A"),
         "rr_central_neither_B": bundle("rr_central_neither_B"),
@@ -454,18 +498,52 @@ def build_bundles(docs):
             approvals=[d1], ack=ack1, v=vop_body("NMTC", IBAN_B)),
         "rr_amend_before": bundle(
             "rr_amend_before", bank=bank_ref("C"),
-            approvals=[d1, d(2, REF["C"], "2026-11-15T00:00:00Z")],
-            ack=ack2),
+            approvals=[d1, d2_before], ack=ack2),
         "rr_amend_between": bundle(
             "rr_amend_between", bank=bank_ref("C"),
-            approvals=[d1, d(2, REF["C"], "2026-11-20T10:03:00Z")],
-            ack=ack1),
+            approvals=[d1, d2_between], ack=ack1),
         "rr_ack_missing": bundle("rr_ack_missing",
                                  bank=bank_ref("A"), approvals=[d1]),
         "rr_ack_later_revision": bundle(
             "rr_ack_later_revision", bank=bank_ref("C"),
-            approvals=[d1, d(2, REF["C"], "2026-11-25T00:00:00Z")],
-            ack=ack2),
+            approvals=[d1, d2_late], ack=ack_late),
+        # v0.4.0 cases.
+        "rr_amount_mismatch": bundle(
+            "rr_amount_mismatch",
+            bank=bank_ref("B", camt_name="camt053_amount"),
+            approvals=[d1], ack=ack1),
+        "rr_chain_broken": bundle(
+            "rr_chain_broken", bank=bank_ref("A"),
+            approvals=[d1], ack=ack1,
+            chain_file="ap2/chain_token_altered.txt"),
+        "rr_no_acceptance_time": bundle(
+            "rr_no_acceptance_time",
+            bank=bank_ref("A", pain_name="pain002_noacc"),
+            approvals=[d1], ack=ack1),
+        "rr_no_creditor_account": bundle(
+            "rr_no_creditor_account",
+            bank=bank_ref("A", camt_name="camt053_noacct"),
+            approvals=[d1], ack=ack1),
+        "rr_ack_wrong_type": bundle(
+            "rr_ack_wrong_type", bank=bank_ref("A"),
+            approvals=[d1], ack=fx.approval_ack(
+                [d1], payload_type="approval_ack")),
+        "rr_ack_wrong_supplier": bundle(
+            "rr_ack_wrong_supplier", bank=bank_ref("A"),
+            approvals=[d1], ack=fx.approval_ack(
+                [d1], supplier_id="sup-999")),
+        "rr_ack_wrong_mandate": bundle(
+            "rr_ack_wrong_mandate", bank=bank_ref("A"),
+            approvals=[d1], ack=fx.approval_ack(
+                [d1], mandate_id="mandate-9999")),
+        "rr_ack_wrong_execution": bundle(
+            "rr_ack_wrong_execution", bank=bank_ref("A"),
+            approvals=[d1], ack=fx.approval_ack(
+                [d1], execution_id=OTHER_EXECUTION_ID)),
+        "rr_ack_wrong_time": bundle(
+            "rr_ack_wrong_time", bank=bank_ref("A"),
+            approvals=[d1], ack=fx.approval_ack(
+                [d1], as_of="2026-11-20T10:05:00Z")),
         "rr_bank_other_execution": bundle(
             "rr_bank_other_execution",
             bank=bank_ref("A", camt_name="camt053_other_execution"),

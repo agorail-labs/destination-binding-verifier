@@ -1,0 +1,15 @@
+{
+  "message_type": "camt.053.001.08",
+  "seal": {
+    "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+    "payload": {
+      "message_sha256": "3ed7682259af30ad19bb2b15af4bb5594cf7e741c14b2789cb0938dffe7917f4",
+      "message_type": "camt.053.001.08",
+      "record_type": "message_seal"
+    },
+    "record_type": "message_seal",
+    "signature": "304502207ad5f109a1d7f811397a6f14930f3fae5be21df18001fcd5b254759d2110cd66022100dda8e4cd731d090f40c1ed8bd33aa3b2248db9ec7775e16a360822894a883745",
+    "signer": "bank"
+  },
+  "sha256": "3ed7682259af30ad19bb2b15af4bb5594cf7e741c14b2789cb0938dffe7917f4"
+}

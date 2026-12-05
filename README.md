@@ -109,7 +109,7 @@ with hashes, in `generated/RESULTS.md`.
 | B. Bank record | The execution identifier; what the bank attests — an outgoing booking by the payer's bank; a destination account reference; two attested times, `accepted_at` and `booked_at` | Bank, sealed |
 | D. Destination approval | Supplier identifier, mandate identifier, an account reference, a revision number, the time it takes effect | Payer |
 | V. Payee-check response | The account reference checked, the name queried, the result, the time | Bank, sealed |
-| K. Approval acknowledgment (v3) | Supplier and mandate identifiers; the latest approval revision the bank had received; as of `accepted_at` | Bank, sealed |
+| K. Approval acknowledgment (v3, revised v0.4.0) | Supplier, mandate and execution identifiers; as of `accepted_at`, each approval revision on file (number, digest of the payer-signed approval, effective time) | Bank, sealed |
 | X. Account-reference mapping (v3) | A `from_ref` and a `to_ref` for a supplier and mandate, joining references from different issuers | Bank, sealed |
 
 From version 3, every signed payload carries its own `record_type`,
@@ -149,8 +149,10 @@ Finding 3 is established only when both B and D are supplied and agree;
 it is never established from B alone or D alone (asserted over all
 runs). From version 3 it is also judged at the bank-attested
 `accepted_at` (the output names the clock in `clock_used`), and only
-when a bank-sealed acknowledgment shows the approval revision used
-was the latest the bank had received — see "Changes from version 2". A payee check and a destination authorisation answer different
+when a bank-sealed acknowledgment shows the approval current — from
+version 0.4.0, by stating each revision on file at acceptance, from
+which the verifier derives the effective revision (see the 0.4.0
+change note under "Version 0.2.0 — real records"). A payee check and a destination authorisation answer different
 questions: in `case_check_match_substituted`, finding 4 is established
 (that account, "match") while finding 3 is contradicted. Whether the
 payer saw a payee-check result is never inferred: every output reports
@@ -337,6 +339,35 @@ here. No new verdict semantics were invented.
 
 ## Version 0.2.0 — real records
 
+0.4.0: corrections after outside review. (1) Approval in force:
+the bank acknowledgment now states each approval revision on
+file at acceptance (number, digest, effective time), and the
+verifier derives the effective revision from that history; a
+revision effective after acceptance never governs. v0.3.0 was
+wrong on the later-revision case: it judged the payment against
+the later revision and returned `established`; the verdict is
+now `contradicted` in both builds. (2) Amount: AP2's amount is
+in minor units (1840000 = 18400.00 EUR) and the bank messages
+carry the same value and currency; the verifier compares them
+and fails the linkage on a difference (new control case).
+(3) The join: the closed mandate's `transaction_id` is the
+base64url hash of the checkout token, as the pinned AP2 model
+documents it; a separate fixture execution reference, defined
+by no standard, links the AP2 payment to the bank execution;
+the receipt reference is a hash of the presented chain token.
+(4) The acknowledgment's signed type, supplier, mandate,
+execution and time are each verified (one new case each).
+(5) Finding 3 requires a verified AP2 chain in the
+real-records build, and a verified mandate chain in the
+simulated build (new case). (6) The real-records runner
+validates the presented bank messages against the official
+schemas during verification (new cases: acceptance time absent,
+creditor account absent). (7) The camt.053 booking date-time
+is used, so the acceptance-versus-booking comparison is
+between two attested times. (8) Fields the fixture adds to a
+payee-check response are labelled fixture metadata. (9) The
+results files now list, for every run, the records supplied,
+naming the acknowledgment.
 0.3.0: one-command demo and walkthrough; `verify_bundle.py`, the
 input documentation and the bring-your-own-fixtures guide; no
 change to existing results.
@@ -356,8 +387,16 @@ What changed from v0.1.0:
   Mandate, an agent-presented closed Payment Mandate and a Payment
   Receipt, verified with the SDK's own chain verification
   (0 violations) and receipt verification. The closed mandate names
-  the same supplier and amount as the fixture; its transaction id
-  is the execution id that links the bank messages.
+  the same supplier and amount as the fixture (AP2's amount is in
+  minor units: 1840000 = 18400.00 EUR, the value the bank messages
+  carry in decimal form). Its `transaction_id` is constructed as
+  the pinned model documents it — the base64url-encoded SHA-256
+  hash of the checkout (open mandate) token. A separate fixture
+  execution reference (`exec-2026-0001`, carried as the end-to-end
+  identifier in the bank messages and as the execution identifier
+  in the fixture approval and acknowledgment) links the AP2
+  payment to the bank execution; that reference is a fixture
+  convention that no standard defines.
 - **A recorded case**: passing a destination account to the SDK's
   PaymentMandate is accepted by the model and absent from the
   signed payload — the model's ten fields contain no destination.
@@ -373,7 +412,8 @@ What changed from v0.1.0:
   rebuilds (randomised SD-JWT salts; the receipt carries fresh
   UUIDs), so the two-history proofs compare decoded, verified
   payloads, with volatile fields (`iat`, `exp`, the receipt's
-  confirmation ids) excluded and listed. The mandate payload
+  confirmation ids, and `transaction_id` — a per-minting hash of
+  the open mandate token) excluded and listed. The mandate payload
   contents are identical across the two histories — nothing in the
   protocol records changes when the destination account changes,
   because the destination is not in them.
@@ -387,17 +427,21 @@ What changed from v0.1.0:
   (`Refs` MsgId/PmtInfId/InstrId/EndToEndId/TxId/UETR,
   `AcctSvcrRef`, `BookgDt`). Both validate against the vendored
   base XSDs (`vendor/iso20022`; terms and attribution in its
-  NOTICE.md). Two schema facts the build had to respect: the camt
-  entry's `BkTxCd` is mandatory in the base schema, and the
-  `TxDtls` block itself is optional — a real statement is not
-  guaranteed to carry the destination at this path. Finding 3's
-  clock is the pain.002 acceptance time; the booking
-  counterfactual is judged at date granularity, because camt
-  carries a booking date, not a time.
+  NOTICE.md), and the runner validates the presented messages
+  against those schemas during verification. Two schema facts
+  the build had to respect: the camt entry's `BkTxCd` is
+  mandatory in the base schema, and the `TxDtls` block itself is
+  optional — a real statement is not guaranteed to carry the
+  destination at this path. Finding 3's clock is the pain.002
+  acceptance time; the camt `BookgDt` carries a date-time (the
+  schema's choice permits `DtTm`), so the booking counterfactual
+  is judged between two attested times.
 - **V is an unsigned EPC verification-of-payee response body**
-  (DS-03 shape, `partyNameMatch` MTCH/NMTC). The real scheme does
-  not sign responses, so the finding is asserted level, vouched by
-  nobody, and never established.
+  (DS-03 shape, `partyNameMatch` MTCH/NMTC). Only
+  `partyNameMatch` is a scheme field; the request reference,
+  timestamp and checked name and IBAN are fixture metadata. The
+  real scheme does not sign responses, so the finding is asserted
+  level, vouched by nobody, and never established.
 - **D and its bank acknowledgment stay fixture records.** No
   protocol or bank format defines a payer destination approval or
   its acknowledgment; they are the proposed records. The approved

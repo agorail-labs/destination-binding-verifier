@@ -151,12 +151,32 @@ def main():
             f"{row['finding2_H1']} | {row['finding3_H1']} | "
             f"{row['finding2_H2']} | {row['finding3_H2']} | "
             f"{row['vouched_by_H1'] or row['vouched_by_H2']} |")
+    rec_names = {"mandate": "open mandate",
+                 "closed_payment_mandate": "closed mandate",
+                 "receipt": "receipt",
+                 "bank_record": "bank record",
+                 "payee_check_response": "payee-check response",
+                 "approval_acknowledgment": "bank acknowledgment",
+                 "account_reference_mapping":
+                     "account reference mapping"}
     lines += ["", "## Every run against its expectation", ""]
     for run_id in sorted(results):
         r = results[run_id]
         f = r["actual"]["findings"]
+        bundle = json.loads(
+            (GEN / "bundles" / f"{run_id}_bundle.json").read_text())
+        supplied = []
+        for env in bundle["records"]:
+            t = env.get("payload", {}).get("record_type")
+            if t == "destination_approval":
+                supplied.append(
+                    f"payer approval rev "
+                    f"{env['payload'].get('revision')}")
+            elif t in rec_names:
+                supplied.append(rec_names[t])
         lines.append(
-            f"- `{run_id}` — match: **{r['match']}** — "
+            f"- `{run_id}` — simulated build — records supplied: "
+            f"{', '.join(supplied)} — match: **{r['match']}** — "
             f"F1 payee constraint: "
             f"{f['payee_satisfies_disclosed_constraint']['verdict']} "
             f"({f['payee_satisfies_disclosed_constraint']['vouched_by']}); "

@@ -36,6 +36,7 @@
       "xml_file": "bank/pain002_A.xml"
     }
   },
+  "fixture_execution_ref": "exec-2026-0001",
   "run": "rr_ack_missing",
   "v": null
 }

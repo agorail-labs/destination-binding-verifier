@@ -3,13 +3,13 @@
   "seal": {
     "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
     "payload": {
-      "message_sha256": "f0191e5ce749af9b0f00c47eed589a3b2795d78859b3a56fbb9adfa96134506b",
+      "message_sha256": "a7a4c79225b9caeca40e4414dd4841029e599d24dd1f7a9de85c67fca8e65ab5",
       "message_type": "camt.053.001.08",
       "record_type": "message_seal"
     },
     "record_type": "message_seal",
-    "signature": "3046022100d56ebc82b15beeaf914d7d26346bb309c3dd6f7097be34b230b72e7049681777022100d69563b3e30b4ae55d0f38f07b78406823c8524d5843f6e696e13c009a7c8632",
+    "signature": "304602210096cb94b58804cfdef9151521fd1011e6a12c817677dca1fc05f4b04885820c9a022100b632cea0dd3985635ab86359ea7cef5ef15c38b441c54f0c18fa900246378a27",
     "signer": "bank"
   },
-  "sha256": "f0191e5ce749af9b0f00c47eed589a3b2795d78859b3a56fbb9adfa96134506b"
+  "sha256": "a7a4c79225b9caeca40e4414dd4841029e599d24dd1f7a9de85c67fca8e65ab5"
 }

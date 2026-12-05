@@ -63,6 +63,9 @@ this field is present.
 booking. Required: `mandate_id`, `execution_id`,
 `destination_account_ref` (`{"issuer": ..., "value": ...}`),
 `accepted_at`, `booked_at`, `amount`, `currency`, `attestation`.
+The `amount` and `currency` must match the closed mandate's;
+a difference fails the linkage and findings 2 and 3 are not
+established.
 
 **`destination_approval`** (signer: payer) — the proposed record:
 the payer's approval of one destination for one supplier.
@@ -71,14 +74,23 @@ as `destination_account_ref`), `revision` (integer),
 `effective_from`.
 
 **`approval_acknowledgment`** (signer: bank) — the bank's
-statement of which approval revision it holds. Required:
-`mandate_id`, `supplier_id`, `latest_revision_received`
-(integer), `as_of`.
+statement, as of its acceptance time and tied to the execution,
+of each approval revision it holds. Required: `mandate_id`,
+`supplier_id`, `execution_id`, `as_of` (the bank record's
+`accepted_at`), and `revisions_on_file`: a list of
+`{"revision", "digest", "effective_from"}`, where `digest` is the
+SHA-256 of the canonical form of the payer-signed approval with
+that revision. The verifier derives the effective revision from
+this history: among the revisions on file, the one with the
+latest `effective_from` not after acceptance. A revision
+effective after acceptance never governs the payment.
 
 **`payee_check_response`** (signer: bank) — a payee-name check
-result. Required: `account_ref`, `name_queried`, `result`
-(`"match"` or `"no_match"`), `checked_at`. Whatever its result,
-this record supports asserted-level findings only.
+result. Required: `result` (`"match"` or `"no_match"`) and
+`fixture_metadata` carrying `account_ref`, `name_queried` and
+`checked_at` — only `result` is the response body; the rest is
+fixture metadata. Whatever its result, this record supports
+asserted-level findings only.
 
 Which records a bundle needs depends on the question: the
 verifier judges each finding from the records present, and a

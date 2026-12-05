@@ -18,6 +18,7 @@
       "xml_file": "bank/pain002_A.xml"
     }
   },
+  "fixture_execution_ref": "exec-2026-0001",
   "run": "rr_central_B_A",
   "v": null
 }

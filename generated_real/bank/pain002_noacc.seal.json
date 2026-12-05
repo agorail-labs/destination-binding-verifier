@@ -1,0 +1,15 @@
+{
+  "message_type": "pain.002.001.10",
+  "seal": {
+    "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+    "payload": {
+      "message_sha256": "b9b15a5decd40338b0484cc71920aa0a5f8b446fafcd1f2143fb349c40016589",
+      "message_type": "pain.002.001.10",
+      "record_type": "message_seal"
+    },
+    "record_type": "message_seal",
+    "signature": "3044022037d7aae48ec7986dd46a549cea4a562553802b79bb4878bb7520a7e4df71bb6b02207bdab6793747d1ab75be844373cfa71b619054bb2dd04b1368b82908ccb5d437",
+    "signer": "bank"
+  },
+  "sha256": "b9b15a5decd40338b0484cc71920aa0a5f8b446fafcd1f2143fb349c40016589"
+}

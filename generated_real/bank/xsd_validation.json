@@ -5,9 +5,12 @@
     "camt053_A": true,
     "camt053_B": true,
     "camt053_C": true,
+    "camt053_amount": true,
+    "camt053_noacct": true,
     "camt053_other_execution": true,
     "pain002_A": true,
     "pain002_B": true,
-    "pain002_C": true
+    "pain002_C": true,
+    "pain002_noacc": true
   }
 }

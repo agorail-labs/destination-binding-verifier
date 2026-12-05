@@ -4,13 +4,25 @@
     "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
     "payload": {
       "as_of": "2026-11-20T10:02:00Z",
-      "latest_revision_received": 2,
+      "execution_id": "exec-2026-0001",
       "mandate_id": "mandate-2026-001",
       "record_type": "approval_acknowledgment",
+      "revisions_on_file": [
+        {
+          "digest": "c658b935f20c67ef35fd8a871a0efca75c60e63716ac3e621d21cc56b1a5a931",
+          "effective_from": "2026-11-01T09:05:00Z",
+          "revision": 1
+        },
+        {
+          "digest": "07c87c384cb0d96179d70b5b704cec4906264d7ad33819dcd34a272ce63cb278",
+          "effective_from": "2026-11-25T00:00:00Z",
+          "revision": 2
+        }
+      ],
       "supplier_id": "sup-001"
     },
     "record_type": "approval_acknowledgment",
-    "signature": "3045022006c22169459c4da78e604d73ce7e1491ed965cac83d6b8d854e719760cd350fb0221008de5fc31dc97e805a4b578c3b0bc37ac13cd00e4762380d1d16a236461100a49",
+    "signature": "3046022100ba82357756fa914551c74c04d9022ca069252d635b8b9e7027d704296c8d004a022100d74056bc7eb456b461d3650a64ef435827d6c2011597c2aef6dcc92c90f0c77d",
     "signer": "bank"
   },
   "ap2": {
@@ -65,6 +77,7 @@
       "xml_file": "bank/pain002_C.xml"
     }
   },
+  "fixture_execution_ref": "exec-2026-0001",
   "run": "rr_ack_later_revision",
   "v": null
 }
