@@ -583,6 +583,38 @@ def build_bundles(docs):
             "rr_check_only_A", v=vop_body("MTCH", IBAN_A)),
         "rr_check_only_B": bundle(
             "rr_check_only_B", v=vop_body("MTCH", IBAN_B)),
+        # v0.5.0: times compared as instants; duplicate approvals.
+        "rr_time_offset_revision": bundle(
+            "rr_time_offset_revision", bank=bank_ref("B"),
+            approvals=[d1, d(2, REF["B"], "2026-11-20T07:03:00-03:00")],
+            ack=fx.approval_ack(
+                [d1, d(2, REF["B"], "2026-11-20T07:03:00-03:00")])),
+        "rr_time_zulu_revision": bundle(
+            "rr_time_zulu_revision", bank=bank_ref("B"),
+            approvals=[d1, d(2, REF["B"], "2026-11-20T10:03:00Z")],
+            ack=fx.approval_ack(
+                [d1, d(2, REF["B"], "2026-11-20T10:03:00Z")])),
+        "rr_time_fractional_revision": bundle(
+            "rr_time_fractional_revision", bank=bank_ref("B"),
+            approvals=[d1, d(2, REF["B"], "2026-11-20T10:02:00.500Z")],
+            ack=fx.approval_ack(
+                [d1, d(2, REF["B"], "2026-11-20T10:02:00.500Z")])),
+        "rr_time_no_offset_revision": bundle(
+            "rr_time_no_offset_revision", bank=bank_ref("B"),
+            approvals=[d1, d(2, REF["B"], "2026-11-20T10:03:00")],
+            ack=fx.approval_ack(
+                [d1, d(2, REF["B"], "2026-11-20T10:03:00")])),
+        "rr_time_missing_effective_from": bundle(
+            "rr_time_missing_effective_from", bank=bank_ref("B"),
+            approvals=[d1, fx.approval_missing_effective_from(
+                REF["B"], 2)],
+            ack=fx.approval_ack_sparse(
+                [d1, fx.approval_missing_effective_from(REF["B"], 2)])),
+        "rr_duplicate_approval_revision": bundle(
+            "rr_duplicate_approval_revision", bank=bank_ref("A"),
+            approvals=[d1, d(1, REF["B"], "2026-11-01T09:05:00Z")],
+            ack=fx.approval_ack(
+                [d1, d(1, REF["B"], "2026-11-01T09:05:00Z")])),
     }
     altered = docs["camt053_A"].replace(
         "<Dt>2026-11-20</Dt>", "<Dt>2026-11-21</Dt>", 1)

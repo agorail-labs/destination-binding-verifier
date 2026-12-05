@@ -209,3 +209,47 @@ receipt and a "match" payee-check response, nothing else):
 "match"; booked destination and destination match are not
 established.
 
+
+## v0.5.0: times compared as instants; duplicate approvals
+
+The same two defects, reported by an independent tester, fixed
+in this build; expectations written before the fix. Every time
+used in a comparison — the pain.002 acceptance time, the
+camt.053 booking date-time, each approval's `effective_from`,
+the acknowledgment's `as_of` — is parsed to an instant and
+instants are compared. A time that is missing, unparseable, or
+carries no zone offset is malformed: finding 3 is
+`not_established` and the run's output carries `f3_reason`
+naming the field, `malformed_time:<field>`. Two approvals
+carrying the same revision number make finding 3
+`not_established` with `f3_reason`
+`ambiguous: more than one record`. (In this build's bundle
+format the bank record, acknowledgment, payee-check response
+and closed mandate occupy single slots, so duplication is
+expressible only for approvals.)
+
+Cases (the bank books account B; revision 1 names A, revision 2
+names B):
+
+- `rr_time_offset_revision`: revision 2 effective
+  `2026-11-20T07:03:00-03:00` (10:03:00Z, one minute after
+  acceptance). Finding 3 `contradicted`; counterfactual at
+  booking `would_be_established`.
+- `rr_time_zulu_revision`: the same instant written
+  `2026-11-20T10:03:00Z`. Identical expectations.
+- `rr_time_fractional_revision`: revision 2 effective
+  `2026-11-20T10:02:00.500Z`. Finding 3 `contradicted`;
+  counterfactual `would_be_established`.
+- `rr_time_no_offset_revision`: revision 2 effective
+  `2026-11-20T10:03:00`, no offset. Finding 3
+  `not_established`, `f3_reason` `malformed_time:effective_from`.
+- `rr_time_missing_effective_from`: revision 2 carries no
+  `effective_from` (nor does its acknowledgment entry). Finding
+  3 `not_established`, `f3_reason`
+  `malformed_time:effective_from`.
+- `rr_duplicate_approval_revision`: two approvals, both
+  revision 1, naming A and B; the bank books A. Finding 3
+  `not_established`, `f3_reason`
+  `ambiguous: more than one record`.
+
+No existing run's verdict changes.

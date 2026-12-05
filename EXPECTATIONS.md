@@ -423,3 +423,84 @@ receipt and a "match" payee-check response, nothing else):
 "match"; booked destination and destination match are not
 established.
 
+
+## v0.5.0: times compared as instants; duplicate records (both builds)
+
+Two defects, reported by an independent tester, fixed in both
+builds. The expectations in this section were written before the
+fix.
+
+**Times.** No comparison of times as text anywhere. Every time
+used in a comparison — the bank record's `accepted_at` and
+`booked_at`, each approval's `effective_from`, the
+acknowledgment's `as_of`, the receipt's `processed_at` — is
+parsed to an instant and instants are compared. Two writings of
+the same instant (a numeric offset, `Z`, fractional seconds)
+compare equal. A time that is missing, unparseable, or carries
+no zone offset is malformed: every finding that depends on it is
+`not_established`, with reason `malformed_time:<field>` naming
+the field (`accepted_at`, `booked_at`, `effective_from`,
+`as_of`, `processed_at`). A missing `effective_from` never
+defaults to an empty string.
+
+Cases (simulated build; the bank pays the revision-2 account,
+revision 1 names the authorised account, revision 2 names the
+paid account):
+
+- `case_time_offset_revision`: revision 2 effective one minute
+  after acceptance, written `2026-11-20T07:03:00-03:00` (the
+  instant 10:03:00Z). Finding 3 `contradicted` (revision 1
+  governs at acceptance); the booking counterfactual names
+  revision 2, `established`, labelled not the verdict.
+- `case_time_zulu_revision`: the same instant written
+  `2026-11-20T10:03:00Z`. Output byte-identical to
+  `case_time_offset_revision` (a proof pair).
+- `case_time_fractional_revision`: revision 2 effective
+  `2026-11-20T10:02:00.500Z`, just after acceptance. Finding 3
+  `contradicted`, as above.
+- `case_time_no_offset_revision`: revision 2 effective
+  `2026-11-20T10:03:00`, no offset. Finding 3
+  `not_established`, reason `malformed_time:effective_from`.
+- `case_time_missing_effective_from`: revision 2 carries no
+  `effective_from` at all (nor does its acknowledgment entry).
+  Finding 3 `not_established`, reason
+  `malformed_time:effective_from`.
+
+**Duplicate records.** Where exactly one record of a type is
+expected for an execution — bank record, receipt, payee-check
+response, acknowledgment, closed mandate — and more than one
+valid record of that type is supplied, the findings that depend
+on that type are `not_established`, reason
+`ambiguous: more than one record`. Two approvals carrying the
+same revision number are treated the same way (findings 3 and
+5). A duplicate closed mandate makes every finding
+`not_established` with that reason, as a missing one does. The
+order of records in a bundle never changes any finding: a unit
+test shuffles every bundle's records and requires identical
+output.
+
+Cases (simulated build):
+
+- `case_duplicate_bank_record_ab` and
+  `case_duplicate_bank_record_ba`: two bank records for one
+  execution (authorised destination, then substituted; and the
+  reverse order). Findings 2 and 3 `not_established`, reason
+  `ambiguous: more than one record`, in both orders.
+- `case_duplicate_approval_revision`: two approvals, both
+  revision 1, naming different accounts; the receipt states the
+  authorised destination. Findings 3 and 5 `not_established`,
+  reason `ambiguous: more than one record`.
+- `case_duplicate_ack`: the same acknowledgment supplied twice.
+  Finding 3 `not_established`, reason
+  `ambiguous: more than one record`.
+- `case_duplicate_receipt`: the same receipt supplied twice.
+  Finding 5 `not_established`, reason
+  `ambiguous: more than one record`.
+- `case_duplicate_payee_check`: the same payee-check response
+  supplied twice. Finding 4 `not_established`, reason
+  `ambiguous: more than one record`.
+- `case_duplicate_closed_mandate`: the same closed mandate
+  supplied twice. Every finding `not_established`, reason
+  `ambiguous: more than one record`.
+
+No existing run's verdict changes.

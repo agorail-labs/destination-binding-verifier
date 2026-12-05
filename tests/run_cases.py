@@ -29,7 +29,7 @@ def compared_fields(output):
 
 def diffs(expected, actual, prefix=""):
     out = []
-    if isinstance(expected, dict):
+    if isinstance(expected, dict) and isinstance(actual, dict):
         for k in sorted(set(expected) | set(actual)):
             out += diffs(expected.get(k), actual.get(k), f"{prefix}{k}.")
     elif expected != actual:

@@ -5,22 +5,22 @@
       "crv": "P-256",
       "kid": "agent-key-1",
       "kty": "EC",
-      "x": "kvjtJiJ6cuwTLSmKGIdlbx8Soscg8CnKLLCo3lHHJWo",
-      "y": "1TSfjOZ5zD_ug_1lIZhNhvhnjG8v0_3rb-_ZYv8PSIU"
+      "x": "qnyuk2PEktgw31ux4r6K-UXl9Kyhpwt37A2cDgu6egI",
+      "y": "CqWGxCEGHS1GNDeo9DArNw6cCZeWwabI80dmhHeuw5E"
     },
     "mpp": {
       "crv": "P-256",
       "kid": "mpp-key-1",
       "kty": "EC",
-      "x": "rK4rTqhVj1TDlp8rWbEHX8ir8sFuJSdWk-ZfC3aIGiA",
-      "y": "aCkqWDv_BOMXNByXipFJ5DXMalZInp-TAJL_fP_JSdc"
+      "x": "rfx8VechwIrMvWhCtQKyySk0JvpWMhbezhMunGiqVxI",
+      "y": "5ibJJNfE0K_SFl3PPY8-YM1VLATOQ0iaTJ4tcNXPbtk"
     },
     "user": {
       "crv": "P-256",
       "kid": "user-key-1",
       "kty": "EC",
-      "x": "y2WvIYi3ULV1C3H9N9LwSyNEUe_cj73nox1zf4zl11o",
-      "y": "0KifeJ5w7riJ0zTIEVgiHiFNT5G31TiQGYq15-AuQfw"
+      "x": "K5x4dLRfjf9sOZ0znFDMdKqZEm2KwMjfnzQztOtV_wY",
+      "y": "7FnmPMe1jiXpnmb0EJqYtA6wmeZGVTiMPuXTufrvLK4"
     }
   },
   "note": "Simulated AP2 keys (public halves). Fresh per build."

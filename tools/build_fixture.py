@@ -168,6 +168,31 @@ def approval_ack(revisions, supplier_id=SUPPLIER["id"],
                     KEYS["bank"])
 
 
+def approval_missing_effective_from(account_ref, revision):
+    # v0.5.0 case: an approval whose payload carries no
+    # effective_from at all.
+    payload = {"record_type": "destination_approval",
+               "supplier_id": SUPPLIER["id"], "mandate_id": MANDATE_ID,
+               "account_ref": account_ref, "revision": revision}
+    return envelope("destination_approval", "payer", payload,
+                    KEYS["payer"])
+
+
+def approval_ack_sparse(revisions):
+    # v0.5.0 case: acknowledgment entries that carry no
+    # effective_from (for approvals that carry none).
+    entries = [{"revision": e["payload"]["revision"],
+                "digest": hashlib.sha256(
+                    canonical_json(e["payload"])).hexdigest()}
+               for e in revisions]
+    payload = {"record_type": "approval_acknowledgment",
+               "supplier_id": SUPPLIER["id"], "mandate_id": MANDATE_ID,
+               "execution_id": EXECUTION_ID, "as_of": ACCEPTED_AT,
+               "revisions_on_file": entries}
+    return envelope("approval_acknowledgment", "bank", payload,
+                    KEYS["bank"])
+
+
 def payee_check(account_ref, result):
     # Only `result` is the response body. The account reference, the
     # name queried and the check time are fixture metadata (v0.4.0).
@@ -254,6 +279,15 @@ def main():
     d2_before = approval(NEW, 2, "2026-11-15T00:00:00Z")
     d2_after = approval(NEW, 2, "2026-11-25T00:00:00Z")
     d2_between = approval(NEW, 2, "2026-11-20T10:03:00Z")
+    # v0.5.0: the same after-acceptance instant in three writings,
+    # one offset-less writing, and one approval with no
+    # effective_from at all.
+    d2_offset = approval(NEW, 2, "2026-11-20T07:03:00-03:00")
+    d2_zulu = approval(NEW, 2, "2026-11-20T10:03:00Z")
+    d2_fractional = approval(NEW, 2, "2026-11-20T10:02:00.500Z")
+    d2_no_offset = approval(NEW, 2, "2026-11-20T10:03:00")
+    d2_missing_eff = approval_missing_effective_from(NEW, 2)
+    d1_sub = approval(SUB, 1, "2026-11-01T09:05:00Z")
 
     b_altered = dict(bank_record(AUTH))
     b_altered["record_type"] = "receipt"  # envelope type altered only
@@ -405,6 +439,54 @@ def main():
             "case_issuer_mismatch_no_mapping", "B_and_D",
             base + [b_h1, d_other_issuer,
                     approval_ack([d_other_issuer])]),
+        # v0.5.0: times compared as instants. Revision 2 names the
+        # paid account (NEW) and takes effect after acceptance.
+        "case_time_offset_revision": bundle(
+            "case_time_offset_revision", "B_and_D_amended",
+            base + [bank_record(NEW), d1, d2_offset,
+                    approval_ack([d1, d2_offset])]),
+        "case_time_zulu_revision": bundle(
+            "case_time_zulu_revision", "B_and_D_amended",
+            base + [bank_record(NEW), d1, d2_zulu,
+                    approval_ack([d1, d2_zulu])]),
+        "case_time_fractional_revision": bundle(
+            "case_time_fractional_revision", "B_and_D_amended",
+            base + [bank_record(NEW), d1, d2_fractional,
+                    approval_ack([d1, d2_fractional])]),
+        "case_time_no_offset_revision": bundle(
+            "case_time_no_offset_revision", "B_and_D_amended",
+            base + [bank_record(NEW), d1, d2_no_offset,
+                    approval_ack([d1, d2_no_offset])]),
+        "case_time_missing_effective_from": bundle(
+            "case_time_missing_effective_from", "B_and_D_amended",
+            base + [bank_record(NEW), d1, d2_missing_eff,
+                    approval_ack_sparse([d1, d2_missing_eff])]),
+        # v0.5.0: duplicate records.
+        "case_duplicate_bank_record_ab": bundle(
+            "case_duplicate_bank_record", "B_and_D",
+            base + [b_h1, b_h2, d1, ack1]),
+        "case_duplicate_bank_record_ba": bundle(
+            "case_duplicate_bank_record", "B_and_D",
+            base + [b_h2, b_h1, d1, ack1]),
+        "case_duplicate_approval_revision": bundle(
+            "case_duplicate_approval_revision",
+            "receipt_stated_and_D",
+            [m, c, receipt_with_destination(c, AUTH),
+             bank_record(AUTH), d1, d1_sub,
+             approval_ack([d1, d1_sub])]),
+        "case_duplicate_ack": bundle(
+            "case_duplicate_ack", "B_and_D",
+            base + [b_h1, d1, ack1, ack1]),
+        "case_duplicate_receipt": bundle(
+            "case_duplicate_receipt", "B_and_D",
+            [m, c, r, r, b_h1, d1, ack1]),
+        "case_duplicate_payee_check": bundle(
+            "case_duplicate_payee_check", "B_and_D_and_V",
+            base + [b_h1, d1, ack1, payee_check(AUTH, "match"),
+                    payee_check(AUTH, "match")]),
+        "case_duplicate_closed_mandate": bundle(
+            "case_duplicate_closed_mandate", "neither",
+            [m, c, r, c]),
     }
     for name, b in bundles.items():
         write_json(GEN / "bundles" / f"{name}_bundle.json", b)

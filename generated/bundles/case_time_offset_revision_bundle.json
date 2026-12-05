@@ -1,0 +1,144 @@
+{
+  "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+  "arrangement": "B_and_D_amended",
+  "case": "case_time_offset_revision",
+  "records": [
+    {
+      "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+      "payload": {
+        "disclosed_payees": [
+          {
+            "id": "sup-001",
+            "name": "Meridian Components Ltd",
+            "website": "https://meridian-components.example"
+          }
+        ],
+        "expiry": "2027-02-01T00:00:00Z",
+        "issued_at": "2026-11-01T09:00:00Z",
+        "limits": {
+          "currency": "EUR",
+          "max_amount": "50000.00"
+        },
+        "mandate_id": "mandate-2026-001",
+        "payee_disclosure": "disclosed",
+        "record_type": "mandate"
+      },
+      "record_type": "mandate",
+      "signature": "3045022100ca359949efc03cf6997f0f1bfd1a5a74849a52201e9bad8c79a51b52cb99990b0220256eb4220c33f652f0103a8606a3907957460d18f1db9f9a94f8f261b3ac81e8",
+      "signer": "payer"
+    },
+    {
+      "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+      "payload": {
+        "amount": "18400.00",
+        "currency": "EUR",
+        "execution_id": "exec-2026-0001",
+        "invoice_number": "INV-2026-1147",
+        "issued_at": "2026-11-20T10:00:00Z",
+        "mandate_id": "mandate-2026-001",
+        "payee": {
+          "id": "sup-001",
+          "name": "Meridian Components Ltd",
+          "website": "https://meridian-components.example"
+        },
+        "record_type": "closed_payment_mandate"
+      },
+      "record_type": "closed_payment_mandate",
+      "signature": "30460221008e3df7e4f7824169e54b10d3c67566637a7629917517fd6e851ca01f6077aca8022100faa680a5c264c0eb5706b8a98d63d7d08d577b2b85f7acde886ddb2563a77ec6",
+      "signer": "agent"
+    },
+    {
+      "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+      "payload": {
+        "closed_mandate_ref": "cadb87f910a01090be8d6ac9f8ef646703fa86fc22a86b13976fadcd3062cd3b",
+        "execution_id": "exec-2026-0001",
+        "mandate_id": "mandate-2026-001",
+        "processed_at": "2026-11-20T10:06:00Z",
+        "record_type": "receipt",
+        "status": "processed"
+      },
+      "record_type": "receipt",
+      "signature": "30440220145f8ac33bd565aee05ea1a60ebb0a599369668480ca22d37d01c74204d7a5380220657e222117d42de5514bb39dd3263633682a7e3fa39cd0794ad0c89d6e856c46",
+      "signer": "processor"
+    },
+    {
+      "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+      "payload": {
+        "accepted_at": "2026-11-20T10:02:00Z",
+        "amount": "18400.00",
+        "attestation": "outgoing booking by the payer's bank",
+        "booked_at": "2026-11-20T10:05:00Z",
+        "currency": "EUR",
+        "destination_account_ref": {
+          "issuer": "supplier-bank-ledger",
+          "value": "ACCTREF-NEW-61bd"
+        },
+        "execution_id": "exec-2026-0001",
+        "mandate_id": "mandate-2026-001",
+        "record_type": "bank_record"
+      },
+      "record_type": "bank_record",
+      "signature": "3046022100ba4fa6ff4f90976be15071375842ef4e10632541715f3ca6abd726792211d291022100b68e246dbff16695c93bc589eb7fd0302f840e22e74ccd019edae398fee9029c",
+      "signer": "bank"
+    },
+    {
+      "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+      "payload": {
+        "account_ref": {
+          "issuer": "supplier-bank-ledger",
+          "value": "ACCTREF-AUTH-4c91"
+        },
+        "effective_from": "2026-11-01T09:05:00Z",
+        "mandate_id": "mandate-2026-001",
+        "record_type": "destination_approval",
+        "revision": 1,
+        "supplier_id": "sup-001"
+      },
+      "record_type": "destination_approval",
+      "signature": "3045022100d042b30ebaa969070cabedd4db3ba02a2c03da4ad0bd5c938c87cc6713baf4e402207550f34c138ea591a6ae88abf661d702e9cf74f5705011229fcf253def0a3660",
+      "signer": "payer"
+    },
+    {
+      "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+      "payload": {
+        "account_ref": {
+          "issuer": "supplier-bank-ledger",
+          "value": "ACCTREF-NEW-61bd"
+        },
+        "effective_from": "2026-11-20T07:03:00-03:00",
+        "mandate_id": "mandate-2026-001",
+        "record_type": "destination_approval",
+        "revision": 2,
+        "supplier_id": "sup-001"
+      },
+      "record_type": "destination_approval",
+      "signature": "3045022100acf24f7b3d085547d8f832070adf79e71b07ef67aeae4fd2427358102c2ec28c02201742767c113d672606ac659b6f587e391b9c0243b75c952fbb49e4831918a974",
+      "signer": "payer"
+    },
+    {
+      "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+      "payload": {
+        "as_of": "2026-11-20T10:02:00Z",
+        "execution_id": "exec-2026-0001",
+        "mandate_id": "mandate-2026-001",
+        "record_type": "approval_acknowledgment",
+        "revisions_on_file": [
+          {
+            "digest": "fee9b8f5b7a025e69c533ac9be60e446c49bd13d0250ca3f73abd5fec43cfe1a",
+            "effective_from": "2026-11-01T09:05:00Z",
+            "revision": 1
+          },
+          {
+            "digest": "2ac5059d6ec3b779a117aa4d5ef1b3b0d31af15a7dfacc494c73fc43ab75286d",
+            "effective_from": "2026-11-20T07:03:00-03:00",
+            "revision": 2
+          }
+        ],
+        "supplier_id": "sup-001"
+      },
+      "record_type": "approval_acknowledgment",
+      "signature": "3045022100ec8cca252956b1eed9c4dbf289f70eb2baa5a93ada05ecc4a9587df5509ea0da0220010601db375e6854fa3ecc76a89cffbbcf71f5b5604243c382bd7bc816de49a1",
+      "signer": "bank"
+    }
+  ]
+}
