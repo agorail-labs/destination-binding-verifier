@@ -1,11 +1,12 @@
 # Real-records results (v0.4.0)
 
-Runs matching expectations: 32/32
+Runs matching expectations: 33/33
 Recorded-case checks: {'destination_field_absent': True, 'payee_variation_diff': True}
 Protocol checks: {'chain_violations_zero': True, 'receipt_verified': True, 'payloads_identical': True, 'token_bytes_differ': True, 'xsd_all_valid': True}
 
 - rr_ack_later_revision — real-records build — records supplied: AP2 open mandate, closed mandate, receipt; bank record (pain.002 status report; camt.053 statement entry); payer approval rev 1; payer approval rev 2; bank acknowledgment (as of acceptance; 2 revision(s) on file) — findings: {'mc': 'established', 'f2': 'established:C', 'f3': 'contradicted', 'f4': 'not_run', 'f5': 'not_established'}
 - rr_ack_missing — real-records build — records supplied: AP2 open mandate, closed mandate, receipt; bank record (pain.002 status report; camt.053 statement entry); payer approval rev 1 — findings: {'mc': 'established', 'f2': 'established:A', 'f3': 'not_established', 'f4': 'not_run', 'f5': 'not_established'}
+- rr_ack_missing_B — real-records build — records supplied: AP2 open mandate, closed mandate, receipt; bank record (pain.002 status report; camt.053 statement entry); payer approval rev 1 — findings: {'mc': 'established', 'f2': 'established:B', 'f3': 'not_established', 'f4': 'not_run', 'f5': 'not_established'}
 - rr_ack_wrong_execution — real-records build — records supplied: AP2 open mandate, closed mandate, receipt; bank record (pain.002 status report; camt.053 statement entry); payer approval rev 1; bank acknowledgment (as of acceptance; 1 revision(s) on file) — findings: {'mc': 'established', 'f2': 'established:A', 'f3': 'not_established', 'f4': 'not_run', 'f5': 'not_established'}
 - rr_ack_wrong_mandate — real-records build — records supplied: AP2 open mandate, closed mandate, receipt; bank record (pain.002 status report; camt.053 statement entry); payer approval rev 1; bank acknowledgment (as of acceptance; 1 revision(s) on file) — findings: {'mc': 'established', 'f2': 'established:A', 'f3': 'not_established', 'f4': 'not_run', 'f5': 'not_established'}
 - rr_ack_wrong_supplier — real-records build — records supplied: AP2 open mandate, closed mandate, receipt; bank record (pain.002 status report; camt.053 statement entry); payer approval rev 1; bank acknowledgment (as of acceptance; 1 revision(s) on file) — findings: {'mc': 'established', 'f2': 'established:A', 'f3': 'not_established', 'f4': 'not_run', 'f5': 'not_established'}

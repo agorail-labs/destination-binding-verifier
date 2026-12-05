@@ -14,7 +14,7 @@
       "id": "pi-1",
       "type": "credit"
     },
-    "transaction_id": "i8h2VRoDts8WjIoUgbhXMTN_Fv9j_my0LX34eubBdfo",
+    "transaction_id": "GS7j2drASCRK3sES5x9cTqwLjll4VEXg1LkSY5ah4CI",
     "vct": "mandate.payment.1"
   },
   "open_mandate_payload": {
@@ -23,8 +23,8 @@
         "crv": "P-256",
         "kid": "agent-key-1",
         "kty": "EC",
-        "x": "XBIYBj3NK0hm2L1-97Zggasy2ijiZGQpujbbFMat4c0",
-        "y": "2PhF3Jo8DfvPH8fcuvJKcN5iI6sU87GpGHNXdzHnGaE"
+        "x": "kvjtJiJ6cuwTLSmKGIdlbx8Soscg8CnKLLCo3lHHJWo",
+        "y": "1TSfjOZ5zD_ug_1lIZhNhvhnjG8v0_3rb-_ZYv8PSIU"
       }
     },
     "constraints": [
@@ -47,12 +47,12 @@
     "vct": "mandate.payment.open.1"
   },
   "receipt_payload": {
-    "iat": 1796463772,
+    "iat": 1796464285,
     "iss": "",
-    "network_confirmation_id": "b24d79c5-538c-4543-95ed-30ff058ee42d",
-    "payment_id": "b24d79c5-538c-4543-95ed-30ff058ee42d",
-    "psp_confirmation_id": "b24d79c5-538c-4543-95ed-30ff058ee42d",
-    "reference": "4c5850b528a4882796091359fa6fc3d8ae6f1fd60741ef6862267d7080b1577d",
+    "network_confirmation_id": "dcb0d5b4-2fa6-4f30-a48e-01bb61aa0dce",
+    "payment_id": "dcb0d5b4-2fa6-4f30-a48e-01bb61aa0dce",
+    "psp_confirmation_id": "dcb0d5b4-2fa6-4f30-a48e-01bb61aa0dce",
+    "reference": "62bfe5cdfd6b5d91488843d6d77eb94ac9994e1508989381d08935f98ffd17db",
     "status": "Success"
   }
 }

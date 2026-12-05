@@ -1,0 +1,42 @@
+{
+  "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+  "ack": null,
+  "ap2": {
+    "chain_token_file": "ap2/chain_token.txt",
+    "payloads_file": "ap2/verified_payloads.json",
+    "receipt_file": "ap2/receipt_jwt.txt",
+    "verification_file": "ap2/verification.json"
+  },
+  "approvals": [
+    {
+      "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+      "payload": {
+        "account_ref": {
+          "issuer": "IBAN",
+          "value": "GB29NWBK60161331926819"
+        },
+        "effective_from": "2026-11-01T09:05:00Z",
+        "mandate_id": "mandate-2026-001",
+        "record_type": "destination_approval",
+        "revision": 1,
+        "supplier_id": "sup-001"
+      },
+      "record_type": "destination_approval",
+      "signature": "3045022028aab0131b39c9fd20e37360bd85f75adfe75421384956d5f5e5d48d5c0bc231022100f9046fca2f869dad9db58a94446c0f972529119207e3eb0b3f3b972c2b7f88f6",
+      "signer": "payer"
+    }
+  ],
+  "bank": {
+    "camt053": {
+      "seal_file": "bank/camt053_B.seal.json",
+      "xml_file": "bank/camt053_B.xml"
+    },
+    "pain002": {
+      "seal_file": "bank/pain002_B.seal.json",
+      "xml_file": "bank/pain002_B.xml"
+    }
+  },
+  "fixture_execution_ref": "exec-2026-0001",
+  "run": "rr_ack_missing_B",
+  "v": null
+}

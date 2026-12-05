@@ -504,6 +504,9 @@ def build_bundles(docs):
             approvals=[d1, d2_between], ack=ack1),
         "rr_ack_missing": bundle("rr_ack_missing",
                                  bank=bank_ref("A"), approvals=[d1]),
+        "rr_ack_missing_B": bundle("rr_ack_missing_B",
+                                   bank=bank_ref("B"),
+                                   approvals=[d1]),
         "rr_ack_later_revision": bundle(
             "rr_ack_later_revision", bank=bank_ref("C"),
             approvals=[d1, d2_late], ack=ack_late),
