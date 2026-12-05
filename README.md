@@ -288,6 +288,8 @@ here. No new verdict semantics were invented.
 
 ## Version 0.2.0 — real records
 
+0.2.1: README opening corrected; no change to code or results.
+
 A second build alongside the simulated fixture (which is unchanged
 and still reproduces exactly). Expectations for it were written
 first: `EXPECTATIONS_REAL.md` and `expectations_real.json`. One
