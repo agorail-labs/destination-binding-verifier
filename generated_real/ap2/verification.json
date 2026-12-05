@@ -1,6 +1,6 @@
 {
   "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
-  "chain_token_sha256": "6e9db35c7716ba0932df4a4ec9e8daa116ea53aa1d2427a3453e0cad663be630",
+  "chain_token_sha256": "f1eaa46135c6752d35188ada897442c42b2c3b1d490f638e9a3849c3da76be2d",
   "chain_violations": [],
   "payload_identity_rebuild": {
     "token_bytes_equal": false,
@@ -14,7 +14,7 @@
       "transaction_id"
     ]
   },
-  "receipt_jwt_sha256": "e1bb3b196955eedfbb2de7046d572c2e9d4b5f8ddb3164e3adc7f6f6175ca911",
+  "receipt_jwt_sha256": "25faeab51a977d31a124626b8520ebc01a36319b8e66a0911029c78ef7d5d486",
   "receipt_verify_result": {
     "verified": true
   }

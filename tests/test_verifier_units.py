@@ -122,5 +122,24 @@ class Finding3DisciplineTests(unittest.TestCase):
                              "not_established", path.name)
 
 
+class OrderIndependenceTests(unittest.TestCase):
+    def test_shuffling_records_never_changes_output(self):
+        # v0.5.0: the order of records in a bundle must never
+        # change any finding. Every bundle is verified as built
+        # and under several shuffles of its records list; the
+        # canonical output bytes must be identical.
+        import random
+        from verifier import canonical_output_bytes
+        for path in sorted((GEN / "bundles").glob("*_bundle.json")):
+            bundle = json.loads(path.read_text())
+            want = canonical_output_bytes(verify(bundle, CONFIG))
+            for seed in (1, 7, 42):
+                shuffled = copy.deepcopy(bundle)
+                random.Random(seed).shuffle(shuffled["records"])
+                got = canonical_output_bytes(
+                    verify(shuffled, CONFIG))
+                self.assertEqual(got, want, f"{path.name} seed {seed}")
+
+
 if __name__ == "__main__":
     unittest.main()

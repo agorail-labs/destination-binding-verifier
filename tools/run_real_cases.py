@@ -1,4 +1,4 @@
-# REAL-RECORDS RUNNER — version 0.4.0.
+# REAL-RECORDS RUNNER — version 0.5.0.
 #
 # Verifies every real-records bundle in generated_real/bundles/
 # against expectations_real.json (written before the code):
@@ -27,6 +27,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -53,6 +54,26 @@ IBAN_LABEL = {"GB29NWBK60161331926819": "A",
 NS_PAIN = {"n": "urn:iso:std:iso:20022:tech:xsd:pain.002.001.10"}
 NS_CAMT = {"n": "urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"}
 NOT = "not_established"
+AMBIG = "ambiguous: more than one record"
+
+
+def _instant(value):
+    """Parse an ISO 8601 time to an instant (v0.5.0, as in the
+    simulated verifier). None when missing, unparseable, or
+    without a zone offset: such a time is malformed, and every
+    comparison uses instants, never text."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed
 
 _SCHEMAS = {}
 
@@ -196,35 +217,44 @@ def amount_matches(closed, bank):
 
 # ------------------------------------------------------------- finding3
 
-def eval_ack(ack, approvals, accepted_at, exec_ref):
-    """Judge the fixture acknowledgment. Returns (ok, used approval).
-    The effective revision is derived from the acknowledgment's
+def eval_ack(ack, approvals, accepted_dt, exec_ref):
+    """Judge the fixture acknowledgment. Returns (ok, used approval,
+    reason): reason is set only for a malformed time (v0.5.0). The
+    effective revision is derived from the acknowledgment's
     authenticated history, as in the simulated verifier."""
     if ack is None:
-        return False, None
+        return False, None, None
     if ack.get("record_type") != "approval_acknowledgment":
-        return False, None
+        return False, None, None
     if ack.get("supplier_id") != SUPPLIER_ID:
-        return False, None
+        return False, None, None
     if ack.get("mandate_id") != MANDATE_ID:
-        return False, None
+        return False, None, None
     if ack.get("execution_id") != exec_ref:
-        return False, None
-    if ack.get("as_of") != accepted_at:
-        return False, None
+        return False, None, None
+    as_of_dt = _instant(ack.get("as_of"))
+    if as_of_dt is None:
+        return False, None, "malformed_time:as_of"
+    if as_of_dt != accepted_dt:
+        return False, None, None
     entries = ack.get("revisions_on_file")
     if not isinstance(entries, list) or not entries:
-        return False, None
+        return False, None, None
     by_rev = {a.get("revision"): a for a in approvals}
     matched = []
     for e in entries:
         pl = by_rev.get(e.get("revision"))
         if pl is None:
-            return False, None
+            return False, None, None
         digest = hashlib.sha256(canonical_json(pl)).hexdigest()
-        if e.get("digest") != digest \
-                or e.get("effective_from") != pl.get("effective_from"):
-            return False, None
+        if e.get("digest") != digest:
+            return False, None, None
+        entry_dt = _instant(e.get("effective_from"))
+        approval_dt = _instant(pl.get("effective_from"))
+        if entry_dt is None or approval_dt is None:
+            return False, None, "malformed_time:effective_from"
+        if entry_dt != approval_dt:
+            return False, None, None
         matched.append(pl)
     # Governing-revision rule (v0.4.0): as in the simulated
     # verifier — effective times must not decrease as the revision
@@ -232,39 +262,54 @@ def eval_ack(ack, approvals, accepted_at, exec_ref):
     # or before acceptance governs.
     by_number = sorted(matched, key=lambda pl: pl.get("revision", 0))
     for prev, nxt in zip(by_number, by_number[1:]):
-        if nxt.get("effective_from", "") < prev.get("effective_from",
-                                                    ""):
-            return False, None
+        if _instant(nxt.get("effective_from")) < _instant(
+                prev.get("effective_from")):
+            return False, None, None
     effective = [pl for pl in by_number
-                 if pl.get("effective_from", "") <= accepted_at]
+                 if _instant(pl.get("effective_from")) <= accepted_dt]
     if not effective:
-        return False, None
+        return False, None, None
     used = max(effective, key=lambda pl: pl.get("revision", 0))
-    return True, used
+    return True, used, None
 
 
-def judge_f3(bank_state, bank, approvals, ack, exec_ref):
+def judge_f3(bank_state, bank, approvals, ack, exec_ref,
+             dup_revision=False):
+    """Returns (verdict, counterfactual, reason): reason is set
+    only for a malformed time or a duplicate revision (v0.5.0)."""
     if bank_state != "ok":
-        return NOT, None
+        return NOT, None, None
     if bank["pain_end_to_end"] != exec_ref \
             or bank["camt_end_to_end"] != exec_ref:
-        return NOT, None
+        return NOT, None, None
     if not approvals or bank["booked_iban"] is None:
-        return NOT, None
+        return NOT, None, None
     accepted_at = bank["accepted_at"]
     if accepted_at is None:
-        return NOT, None
-    ok, used = eval_ack(ack, approvals, accepted_at, exec_ref)
+        return NOT, None, None
+    accepted_dt = _instant(accepted_at)
+    if accepted_dt is None:
+        return NOT, None, "malformed_time:accepted_at"
+    if dup_revision:
+        return NOT, None, AMBIG
+    ok, used, reason = eval_ack(ack, approvals, accepted_dt, exec_ref)
     if not ok:
-        return NOT, None
+        return NOT, None, reason
     booked = bank["booked_iban"]
     verdict = "established" if booked == used["account_ref"]["value"] \
         else "contradicted"
     counterfactual = None
-    booked_dt = bank["booked_dt"]
-    if booked_dt:
+    booked_raw = bank["booked_dt"]
+    if booked_raw:
+        booked_dt = _instant(booked_raw)
+        if booked_dt is None:
+            return NOT, None, "malformed_time:booked_at"
+        if any(_instant(a.get("effective_from")) is None
+               for a in approvals):
+            return NOT, None, "malformed_time:effective_from"
         in_force_booked = [a for a in approvals
-                           if a.get("effective_from", "") <= booked_dt]
+                           if _instant(a.get("effective_from"))
+                           <= booked_dt]
         if in_force_booked:
             current_booked = max(in_force_booked,
                                  key=lambda p: p.get("revision", 0))
@@ -272,7 +317,7 @@ def judge_f3(bank_state, bank, approvals, ack, exec_ref):
                 cf = "established" if booked == current_booked[
                     "account_ref"]["value"] else "contradicted"
                 counterfactual = f"would_be_{cf}"
-    return verdict, counterfactual
+    return verdict, counterfactual, None
 
 
 # ----------------------------------------------------------------- run
@@ -292,6 +337,8 @@ def run_bundle(bundle):
                 and payload.get("supplier_id") == SUPPLIER_ID \
                 and payload.get("mandate_id") == MANDATE_ID:
             approvals.append(payload)
+    _revisions = [a.get("revision") for a in approvals]
+    dup_revision = len(set(_revisions)) != len(_revisions)
     ack = verify_fixture_envelope(bundle.get("ack"), "bank")
     # With no verified closed mandate there is nothing to compare
     # (finding 3 already falls with the chain); the amount check
@@ -308,13 +355,14 @@ def run_bundle(bundle):
     else:
         f2 = NOT
     if bank_state == "ok" and not amt_ok:
-        f3, counterfactual = NOT, None
+        f3, counterfactual, f3_reason = NOT, None, None
     else:
-        f3, counterfactual = judge_f3(bank_state, bank, approvals,
-                                      ack, exec_ref)
+        f3, counterfactual, f3_reason = judge_f3(
+            bank_state, bank, approvals, ack, exec_ref,
+            dup_revision=dup_revision)
     # Chain dependence (v0.4.0): finding 3 requires a verified chain.
     if mc != "established":
-        f3, counterfactual = NOT, None
+        f3, counterfactual, f3_reason = NOT, None, None
     v = bundle.get("v")
     if v is None:
         f4 = "not_run"
@@ -325,6 +373,8 @@ def run_bundle(bundle):
     else:
         f4 = "other_asserted"
     out = {"mc": mc, "f2": f2, "f3": f3, "f4": f4, "f5": f5}
+    if f3_reason:
+        out["f3_reason"] = f3_reason
     if counterfactual:
         out["f3_counterfactual_at_booking"] = counterfactual
     if bank_state == "rejected":
@@ -407,7 +457,7 @@ def main():
              "all_match": passed}
     (GEN / "results.json").write_text(
         json.dumps(write, indent=2, sort_keys=True) + "\n")
-    lines = ["# Real-records results (v0.4.0)", "",
+    lines = ["# Real-records results (v0.5.0)", "",
              f"Runs matching expectations: "
              f"{len(results) - len(set(m.split('.')[0] for m in mismatches))}"
              f"/{len(results)}",

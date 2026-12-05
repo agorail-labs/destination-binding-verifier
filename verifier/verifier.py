@@ -17,12 +17,23 @@
 #   5 processor_stated_destination (the processor's own statement;
 #     never changes findings 2 or 3)
 # Whether the payer saw a payee-check result is never inferred.
+#
+# v0.5.0: times are parsed to instants before any comparison (a
+# missing, unparseable or offset-less time is malformed and the
+# findings that depend on it are not_established, reason
+# malformed_time:<field>); more than one valid record of a type
+# that is unique per execution (bank record, receipt, payee-check
+# response, acknowledgment, closed mandate), or two approvals
+# with the same revision number, is ambiguous (reason
+# "ambiguous: more than one record") and no record is chosen by
+# position.
 
 from __future__ import annotations
 
 import hashlib
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -32,7 +43,31 @@ EST, CON, NOT, AO = ("established", "contradicted", "not_established",
                      "asserted_only")
 ROLE_REASON = "signer_role_not_allowed_for_record_type"
 TYPE_REASON = "envelope_type_differs_from_signed_type"
+AMBIG = "ambiguous: more than one record"
 ALL_CHECKS = [1, 2, 3, 4, 5, 6, 7, 8]
+
+
+def _instant(value):
+    """Parse an ISO 8601 time to an instant (v0.5.0). Returns None
+    when the value is missing, unparseable, or carries no zone
+    offset: such a time is malformed, and every comparison uses
+    instants, never text."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed
+
+
+def _malformed(field):
+    return f"malformed_time:{field}"
 
 
 def _base(verdict, vouched_by, level, reason):
@@ -181,6 +216,11 @@ def verify(bundle: dict, config: dict) -> dict:
         return _all_not(meta, m_rej)
     if c_rej is not None:
         return _all_not(meta, c_rej)
+    if len(valid_of("closed_payment_mandate")) > 1:
+        # v0.5.0: exactly one closed mandate is expected for an
+        # execution; more than one is ambiguous, as a missing one
+        # is fatal.
+        return _all_not(meta, AMBIG)
     mandate = valid_of("mandate")[0]
     closed = valid_of("closed_payment_mandate")[0]
 
@@ -196,7 +236,10 @@ def verify(bundle: dict, config: dict) -> dict:
 
     bank, bank_rej = supplied("bank_record")
     bank_valid = valid_of("bank_record")
-    bank = bank_valid[0] if bank_valid else None
+    # v0.5.0: more than one valid record of a type that is unique
+    # per execution is ambiguous; no record is chosen by position.
+    bank_ambig = len(bank_valid) > 1
+    bank = bank_valid[0] if bank_valid and not bank_ambig else None
     bank_mismatch = False
     if bank is not None and \
             bank["payload"].get("execution_id") != execution_id:
@@ -209,10 +252,14 @@ def verify(bundle: dict, config: dict) -> dict:
         for a in approvals)
     d_mandate_mismatch = any(
         a["payload"].get("mandate_id") != mandate_id for a in approvals)
+    _revisions = [a["payload"].get("revision") for a in approvals]
+    dup_revision = len(set(_revisions)) != len(_revisions)
 
     receipt, r_rej = supplied("receipt")
     receipt_valid = valid_of("receipt")
-    receipt = receipt_valid[0] if receipt_valid else None
+    receipt_ambig = len(receipt_valid) > 1
+    receipt = receipt_valid[0] if receipt_valid \
+        and not receipt_ambig else None
     r_ref_mismatch = r_exec_mismatch = False
     if receipt is not None:
         expected_ref = hashlib.sha256(
@@ -224,7 +271,10 @@ def verify(bundle: dict, config: dict) -> dict:
 
     check_resp, v_rej = supplied("payee_check_response")
     check_valid = valid_of("payee_check_response")
-    check_resp = check_valid[0] if check_valid else None
+    check_ambig = len(check_valid) > 1
+    check_resp = check_valid[0] if check_valid \
+        and not check_ambig else None
+    ack_ambig = len(valid_of("approval_acknowledgment")) > 1
 
     ack_idx = next(
         (i for i, e in enumerate(records)
@@ -235,18 +285,20 @@ def verify(bundle: dict, config: dict) -> dict:
     ack_rej = rejected.get(ack_idx) if ack_idx is not None else None
     mappings = valid_of("account_reference_mapping")
 
-    def eval_ack(accepted_at):
+    def eval_ack(accepted_dt):
         """Judge the bank's acknowledgment. Returns (state, reason,
         effective approval payload). state: ok | absent | rejected |
         invalid. The effective revision is derived from the
         acknowledgment's authenticated history: among the revisions
         on file at acceptance, the one with the latest effective time
         not after acceptance. A revision effective after acceptance
-        never governs."""
+        never governs. Times are compared as instants (v0.5.0)."""
         if ack_env is None:
             return "absent", "approval_not_shown_current", None
         if ack_rej is not None:
             return "rejected", ack_rej, None
+        if ack_ambig:
+            return "invalid", AMBIG, None
         p = ack_env["payload"]
         if p.get("supplier_id") != supplier_id:
             return "invalid", "ack_supplier_mismatch", None
@@ -254,7 +306,10 @@ def verify(bundle: dict, config: dict) -> dict:
             return "invalid", "ack_mandate_mismatch", None
         if p.get("execution_id") != execution_id:
             return "invalid", "ack_execution_mismatch", None
-        if p.get("as_of") != accepted_at:
+        as_of_dt = _instant(p.get("as_of"))
+        if as_of_dt is None:
+            return "invalid", _malformed("as_of"), None
+        if as_of_dt != accepted_dt:
             return "invalid", "ack_time_mismatch", None
         entries = p.get("revisions_on_file")
         if not isinstance(entries, list) or not entries:
@@ -267,8 +322,13 @@ def verify(bundle: dict, config: dict) -> dict:
             if pl is None:
                 return "invalid", "ack_history_inconsistent", None
             digest = hashlib.sha256(canonical_json(pl)).hexdigest()
-            if e.get("digest") != digest or \
-                    e.get("effective_from") != pl.get("effective_from"):
+            if e.get("digest") != digest:
+                return "invalid", "ack_history_inconsistent", None
+            entry_dt = _instant(e.get("effective_from"))
+            approval_dt = _instant(pl.get("effective_from"))
+            if entry_dt is None or approval_dt is None:
+                return "invalid", _malformed("effective_from"), None
+            if entry_dt != approval_dt:
                 return "invalid", "ack_history_inconsistent", None
             matched.append(pl)
         # Governing-revision rule (v0.4.0): revisions are ordered
@@ -278,12 +338,13 @@ def verify(bundle: dict, config: dict) -> dict:
         # highest-numbered one effective at or before acceptance.
         by_number = sorted(matched, key=lambda pl: pl.get("revision", 0))
         for prev, nxt in zip(by_number, by_number[1:]):
-            if nxt.get("effective_from", "") < prev.get(
-                    "effective_from", ""):
+            if _instant(nxt.get("effective_from")) < _instant(
+                    prev.get("effective_from")):
                 return "invalid", "revision_history_out_of_order", \
                     None
         effective = [pl for pl in by_number
-                     if pl.get("effective_from", "") <= accepted_at]
+                     if _instant(pl.get("effective_from"))
+                     <= accepted_dt]
         if not effective:
             return "invalid", "no_revision_effective_at_acceptance", \
                 None
@@ -299,10 +360,13 @@ def verify(bundle: dict, config: dict) -> dict:
         if "mandate_id" in p and p.get("record_type") != "mandate" \
                 and p["mandate_id"] != mandate_id:
             linkage_ok = False
-    raw_bank, _ = supplied("bank_record")
-    if raw_bank is not None and raw_bank["payload"].get(
-            "execution_id") != execution_id:
-        linkage_ok = False
+    # Every supplied bank record must name this execution (v0.5.0:
+    # not only the first — record order never changes a finding).
+    for env in records:
+        p = env.get("payload", {})
+        if p.get("record_type") == "bank_record" and \
+                p.get("execution_id") != execution_id:
+            linkage_ok = False
     if d_supplier_mismatch or d_mandate_mismatch:
         linkage_ok = False
     if r_ref_mismatch or r_exec_mismatch:
@@ -344,7 +408,10 @@ def verify(bundle: dict, config: dict) -> dict:
 
     # Finding 2: the destination the bank attested for this execution.
     bank_path = bank is not None and not bank_mismatch
-    if bank_rej is not None:
+    if bank_ambig:
+        f2 = _f2(NOT, None, "none", AMBIG, None)
+        not_passed.add(3)
+    elif bank_rej is not None:
         f2 = _f2(NOT, None, "none", bank_rej, None)
         not_passed.add(3)
     elif bank is None:
@@ -366,7 +433,11 @@ def verify(bundle: dict, config: dict) -> dict:
     # the bank-attested acceptance time, shown current by the bank's
     # acknowledgment.
     f3 = None
-    if bank_rej is not None:
+    if bank_ambig:
+        f3 = _f3(NOT, None, "none", AMBIG, None, None, None, None,
+                 None)
+        not_passed.add(4)
+    elif bank_rej is not None:
         f3 = _f3(NOT, None, "none", bank_rej, None, None, None, None,
                  None)
         not_passed.add(4)
@@ -383,9 +454,13 @@ def verify(bundle: dict, config: dict) -> dict:
                  None, None, None, None, None)
         not_passed.add(4)
     else:
-        accepted_at = bank["payload"].get("accepted_at", "")
-        booked_at = bank["payload"].get("booked_at", "")
-        if not approvals:
+        accepted_dt = _instant(bank["payload"].get("accepted_at"))
+        booked_dt = _instant(bank["payload"].get("booked_at"))
+        if accepted_dt is None:
+            f3 = _f3(NOT, None, "none", _malformed("accepted_at"),
+                     None, None, "accepted_at", None, None)
+            not_passed.add(4)
+        elif not approvals:
             reason = d_rej if d_rej is not None \
                 else "destination_approval_absent"
             f3 = _f3(NOT, None, "none", reason, None, None,
@@ -399,11 +474,25 @@ def verify(bundle: dict, config: dict) -> dict:
             f3 = _f3(NOT, None, "none", "approval_mandate_mismatch",
                      None, None, "accepted_at", None, None)
             not_passed.add(4)
+        elif dup_revision:
+            f3 = _f3(NOT, None, "none", AMBIG, None, None,
+                     "accepted_at", None, None)
+            not_passed.add(4)
         else:
-            state, reason, used = eval_ack(accepted_at)
+            state, reason, used = eval_ack(accepted_dt)
             if state != "ok":
                 f3 = _f3(NOT, None, "none", reason, None, None,
                          "accepted_at", None, None)
+            elif booked_dt is None:
+                f3 = _f3(NOT, None, "none", _malformed("booked_at"),
+                         None, None, "accepted_at", None, None)
+                not_passed.add(4)
+            elif any(_instant(a["payload"].get("effective_from"))
+                     is None for a in approvals):
+                f3 = _f3(NOT, None, "none",
+                         _malformed("effective_from"), None, None,
+                         "accepted_at", None, None)
+                not_passed.add(4)
             else:
                 dest = bank["payload"].get("destination_account_ref")
                 if _resolution(dest, used.get("account_ref"),
@@ -420,8 +509,8 @@ def verify(bundle: dict, config: dict) -> dict:
                     counterfactual = None
                     in_force_booked = [
                         a["payload"] for a in approvals
-                        if a["payload"].get("effective_from", "")
-                        <= booked_at]
+                        if _instant(a["payload"].get("effective_from"))
+                        <= booked_dt]
                     if in_force_booked:
                         current_booked = max(
                             in_force_booked,
@@ -476,6 +565,9 @@ def verify(bundle: dict, config: dict) -> dict:
     if v_rej is not None:
         f4 = _f4(NOT, None, "none", v_rej, None, None)
         not_passed.add(5)
+    elif check_ambig:
+        f4 = _f4(NOT, None, "none", AMBIG, None, None)
+        not_passed.add(5)
     elif check_resp is None:
         f4 = _f4(NOT, None, "none", "payee_check_absent", None, None)
         not_passed.add(5)
@@ -489,6 +581,8 @@ def verify(bundle: dict, config: dict) -> dict:
     # findings 2 or 3.
     if r_rej is not None:
         proc_f = _proc(NOT, None, "none", r_rej, None, None, None)
+    elif receipt_ambig:
+        proc_f = _proc(NOT, None, "none", AMBIG, None, None, None)
     elif receipt is None:
         proc_f = _proc(NOT, None, "none", "receipt_absent", None, None,
                        None)
@@ -510,38 +604,55 @@ def verify(bundle: dict, config: dict) -> dict:
                 else "destination_approval_absent"
             proc_f = _proc(NOT, None, "none", reason, stated, None,
                            None)
+        elif dup_revision:
+            proc_f = _proc(NOT, None, "none", AMBIG, stated, None,
+                           None)
         else:
-            processed_at = receipt["payload"].get("processed_at", "")
-            in_force = [a["payload"] for a in approvals
-                        if a["payload"].get("effective_from", "")
-                        <= processed_at]
-            if not in_force:
+            processed_dt = _instant(
+                receipt["payload"].get("processed_at"))
+            if processed_dt is None:
                 proc_f = _proc(NOT, None, "none",
-                               "no_approval_in_force", stated, None,
-                               None)
+                               _malformed("processed_at"), stated,
+                               None, None)
+            elif any(_instant(a["payload"].get("effective_from"))
+                     is None for a in approvals):
+                proc_f = _proc(NOT, None, "none",
+                               _malformed("effective_from"), stated,
+                               None, None)
             else:
-                current = max(in_force,
-                              key=lambda p: p.get("revision", 0))
-                status = _resolution(stated,
-                                     current.get("account_ref"),
-                                     mappings, supplier_id, mandate_id)
-                if status == "unresolved":
+                in_force = [a["payload"] for a in approvals
+                            if _instant(a["payload"].get(
+                                "effective_from")) <= processed_dt]
+                if not in_force:
                     proc_f = _proc(NOT, None, "none",
-                                   "destination_reference_unresolved",
-                                   stated, None, None)
-                elif status == "equal":
-                    proc_f = _proc(
-                        "asserted_match", "processor", "asserted",
-                        "processor_statement_matches_approval_in_force",
-                        stated, current.get("account_ref"),
-                        current.get("revision"))
+                                   "no_approval_in_force", stated,
+                                   None, None)
                 else:
-                    proc_f = _proc(
-                        "asserted_mismatch", "processor", "asserted",
-                        "processor_statement_differs_from_approval"
-                        "_in_force",
+                    current = max(in_force,
+                                  key=lambda p: p.get("revision", 0))
+                    status = _resolution(
                         stated, current.get("account_ref"),
-                        current.get("revision"))
+                        mappings, supplier_id, mandate_id)
+                    if status == "unresolved":
+                        proc_f = _proc(
+                            NOT, None, "none",
+                            "destination_reference_unresolved",
+                            stated, None, None)
+                    elif status == "equal":
+                        proc_f = _proc(
+                            "asserted_match", "processor", "asserted",
+                            "processor_statement_matches_approval"
+                            "_in_force",
+                            stated, current.get("account_ref"),
+                            current.get("revision"))
+                    else:
+                        proc_f = _proc(
+                            "asserted_mismatch", "processor",
+                            "asserted",
+                            "processor_statement_differs_from_approval"
+                            "_in_force",
+                            stated, current.get("account_ref"),
+                            current.get("revision"))
     if proc_f["verdict"] not in ("asserted_match", "asserted_mismatch"):
         not_passed.add(8)
 

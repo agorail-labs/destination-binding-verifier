@@ -453,8 +453,9 @@ paid account):
   governs at acceptance); the booking counterfactual names
   revision 2, `established`, labelled not the verdict.
 - `case_time_zulu_revision`: the same instant written
-  `2026-11-20T10:03:00Z`. Output byte-identical to
-  `case_time_offset_revision` (a proof pair).
+  `2026-11-20T10:03:00Z`. Identical to
+  `case_time_offset_revision` in every finding (both runs carry
+  the same expectation entry).
 - `case_time_fractional_revision`: revision 2 effective
   `2026-11-20T10:02:00.500Z`, just after acceptance. Finding 3
   `contradicted`, as above.

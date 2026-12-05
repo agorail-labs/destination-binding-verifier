@@ -339,6 +339,28 @@ here. No new verdict semantics were invented.
 
 ## Version 0.2.0 — real records
 
+0.5.0: two defects found by an independent tester, fixed in
+both builds. (1) Times were compared as text: an approval
+effective one minute after acceptance, written with a -03:00
+offset, compared as earlier than the acceptance time and
+governed. Every time used in a comparison is now parsed to an
+instant; a time that is missing, unparseable, or carries no
+zone offset is malformed, and the findings that depend on it
+are not established, with a reason naming the field
+(`malformed_time:effective_from`, and likewise for the other
+fields). (2) Where more than one record of a type that is
+unique per execution was supplied — bank record, receipt,
+payee-check response, acknowledgment, closed mandate — the
+first was used and the rest ignored, so the order of records
+in a bundle could change the verdict; two approvals with the
+same revision number collapsed into one. Duplicates are now
+ambiguous: the findings that depend on them are not
+established (reason "ambiguous: more than one record"), and a
+test shuffles every bundle's records and requires identical
+output. Twelve new runs in the simulated build and six in the
+real-records build pin the fixes; no existing run's verdict
+changes.
+
 0.4.0: corrections. (1) Approval in force:
 the bank acknowledgment now states each approval revision on
 file at acceptance (number, digest, effective time), and the
@@ -552,4 +574,7 @@ enabled on this repository).
 As the design states: constructed. The byte-identity is a property of
 the evidence as built. It shows which records change the verdict. It
 cannot show how often substitution happens, how any deployed system
-behaves, or what any rule requires.
+behaves, or what any rule requires. A destination match shows
+consistency with the authorisation on file. It does not show that
+the authorisation was not obtained by fraud, for example where a
+payer was deceived into approving a new account.

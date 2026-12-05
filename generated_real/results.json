@@ -190,6 +190,14 @@
       "f5": "not_established",
       "mc": "established"
     },
+    "rr_duplicate_approval_revision": {
+      "f2": "established:A",
+      "f3": "not_established",
+      "f3_reason": "ambiguous: more than one record",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
     "rr_no_acceptance_time": {
       "f2": "established:A",
       "f3": "not_established",
@@ -246,6 +254,46 @@
       "f5": "not_established",
       "mc": "established",
       "seal_check": "failed"
+    },
+    "rr_time_fractional_revision": {
+      "f2": "established:B",
+      "f3": "contradicted",
+      "f3_counterfactual_at_booking": "would_be_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_time_missing_effective_from": {
+      "f2": "established:B",
+      "f3": "not_established",
+      "f3_reason": "malformed_time:effective_from",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_time_no_offset_revision": {
+      "f2": "established:B",
+      "f3": "not_established",
+      "f3_reason": "malformed_time:effective_from",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_time_offset_revision": {
+      "f2": "established:B",
+      "f3": "contradicted",
+      "f3_counterfactual_at_booking": "would_be_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_time_zulu_revision": {
+      "f2": "established:B",
+      "f3": "contradicted",
+      "f3_counterfactual_at_booking": "would_be_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
     }
   }
 }
