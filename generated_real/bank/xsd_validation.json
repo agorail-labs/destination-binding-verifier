@@ -1,0 +1,13 @@
+{
+  "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+  "note": "Validation against the vendored ISO 20022 base XSDs.",
+  "results": {
+    "camt053_A": true,
+    "camt053_B": true,
+    "camt053_C": true,
+    "camt053_other_execution": true,
+    "pain002_A": true,
+    "pain002_B": true,
+    "pain002_C": true
+  }
+}

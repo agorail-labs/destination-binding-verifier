@@ -1,0 +1,27 @@
+{
+  "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+  "keys": {
+    "agent": {
+      "crv": "P-256",
+      "kid": "agent-key-1",
+      "kty": "EC",
+      "x": "N-dD3Ax2I0gWhlk4CWJLbkwgRJ_02_VTnMHmtgDv1OI",
+      "y": "76r9WCOHiJb5wyLRStqK9KW-gQK2py3LhMJjJtDpY_w"
+    },
+    "mpp": {
+      "crv": "P-256",
+      "kid": "mpp-key-1",
+      "kty": "EC",
+      "x": "gVeboJj6CxnGl-d1f2oAHY5P2oguFeLwL8fKOLt4778",
+      "y": "GR857fjmog_OMuG29Zfz0VQEyev1xhPt3VS7h3jVzYY"
+    },
+    "user": {
+      "crv": "P-256",
+      "kid": "user-key-1",
+      "kty": "EC",
+      "x": "hc8WPjl0WOsdvknUiBY6j_9vrrwIGtvtIc8qw2J7BGc",
+      "y": "BBLRfnkPLs0-KHMCaRhgd41kszexMDKnwKFPJaUjZqU"
+    }
+  },
+  "note": "Simulated AP2 keys (public halves). Fresh per build."
+}

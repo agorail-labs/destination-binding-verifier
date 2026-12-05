@@ -1,0 +1,10 @@
+# Dependencies for the real-records build (tools/build_real_records.py
+# and tools/run_real_cases.py). The versions below are the versions
+# the build was tested with; they are stated as minimums.
+# The simulated fixture needs only the first line (see
+# requirements.txt).
+cryptography>=46.0.5
+jwcrypto>=1.5.6
+pydantic>=2.12.5
+sd-jwt>=0.10.4
+lxml>=6.2.1

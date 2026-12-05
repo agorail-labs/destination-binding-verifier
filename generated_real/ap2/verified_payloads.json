@@ -1,0 +1,58 @@
+{
+  "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+  "closed_mandate_payload": {
+    "payee": {
+      "id": "sup-001",
+      "name": "Meridian Components Ltd",
+      "website": "https://meridian-components.example"
+    },
+    "payment_amount": {
+      "amount": 18400,
+      "currency": "EUR"
+    },
+    "payment_instrument": {
+      "id": "pi-1",
+      "type": "credit"
+    },
+    "transaction_id": "exec-2026-0001",
+    "vct": "mandate.payment.1"
+  },
+  "open_mandate_payload": {
+    "cnf": {
+      "jwk": {
+        "crv": "P-256",
+        "kid": "agent-key-1",
+        "kty": "EC",
+        "x": "N-dD3Ax2I0gWhlk4CWJLbkwgRJ_02_VTnMHmtgDv1OI",
+        "y": "76r9WCOHiJb5wyLRStqK9KW-gQK2py3LhMJjJtDpY_w"
+      }
+    },
+    "constraints": [
+      {
+        "allowed": [
+          {
+            "id": "sup-001",
+            "name": "Meridian Components Ltd",
+            "website": "https://meridian-components.example"
+          }
+        ],
+        "type": "payment.allowed_payees"
+      },
+      {
+        "currency": "EUR",
+        "max": 50000,
+        "type": "payment.amount_range"
+      }
+    ],
+    "vct": "mandate.payment.open.1"
+  },
+  "receipt_payload": {
+    "iat": 1796439852,
+    "iss": "",
+    "network_confirmation_id": "32970847-c365-4bdd-8406-d21b2c737f93",
+    "payment_id": "32970847-c365-4bdd-8406-d21b2c737f93",
+    "psp_confirmation_id": "32970847-c365-4bdd-8406-d21b2c737f93",
+    "reference": "f9af5cb40f2e80303e2f466b578d4940db182b01682d8cd0e9744a9142cb11f7",
+    "status": "Success"
+  }
+}

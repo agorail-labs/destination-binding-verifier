@@ -1,0 +1,307 @@
+# REAL-RECORDS RUNNER — version 0.2.0.
+#
+# Verifies every real-records bundle in generated_real/bundles/
+# against expectations_real.json (written before the code):
+#   * M, C, R are re-verified with AP2's own SDK (chain + receipt);
+#   * B's two ISO 20022 messages are checked for seal integrity
+#     (hash + simulated bank signature), XSD validity is recorded
+#     from the build, linkage is by end-to-end identifier, the
+#     booked destination is read from the camt.053 entry, and
+#     finding 3 is judged at the pain.002 AccptncDtTm under the
+#     v0.1.0 currency rule over the fixture acknowledgment;
+#   * V is an unsigned EPC response body: its finding is asserted
+#     level only;
+#   * D envelopes are verified as fixture records (payer-signed).
+#
+# Run: PYTHONPATH=vendor/ap2-sdk python3 tools/run_real_cases.py
+# (with the packages in requirements-real.txt installed).
+# Writes generated_real/results.json and generated_real/RESULTS_REAL.md.
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "verifier"))
+
+from lxml import etree  # noqa: E402
+from jwcrypto.jwk import JWK  # noqa: E402
+
+from sim_signing import verify_payload  # noqa: E402
+
+from ap2.sdk.mandate import MandateClient  # noqa: E402
+from ap2.sdk.payment_mandate_chain import PaymentMandateChain  # noqa: E402
+from ap2.sdk.receipt_wrapper import ReceiptClient  # noqa: E402
+
+GEN = ROOT / "generated_real"
+SIM_GEN = ROOT / "generated"
+EXECUTION_ID = "exec-2026-0001"
+SUPPLIER_ID = "sup-001"
+MANDATE_ID = "mandate-2026-001"
+IBAN_LABEL = {"GB29NWBK60161331926819": "A",
+              "GB94BARC10201530093459": "B",
+              "FR1420041010050500013M02606": "C"}
+NS_PAIN = {"n": "urn:iso:std:iso:20022:tech:xsd:pain.002.001.10"}
+NS_CAMT = {"n": "urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"}
+NOT = "not_established"
+
+
+def load_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def fixture_pub(role):
+    cfg = load_json(SIM_GEN / "config" / "verifier_config.json")
+    return cfg["keys"][role]["public_key"]
+
+
+def verify_fixture_envelope(env, role):
+    if env is None or env.get("signer") != role:
+        return None
+    if not verify_payload(fixture_pub(role), env["payload"],
+                          env["signature"]):
+        return None
+    return env["payload"]
+
+
+# ---------------------------------------------------------------- AP2
+
+def verify_ap2(bundle):
+    ap2 = bundle["ap2"]
+    keys = load_json(GEN / "keys" / "ap2_public_keys.json")["keys"]
+    user_pub = JWK.from_json(json.dumps(keys["user"]))
+    mpp_pub = JWK.from_json(json.dumps(keys["mpp"]))
+    chain_tok = (GEN / ap2["chain_token_file"]).read_text().strip()
+    receipt_jwt = (GEN / ap2["receipt_file"]).read_text().strip()
+    holder = MandateClient()
+    payloads = holder.verify(chain_tok,
+                             key_or_provider=lambda _t: user_pub)
+    violations = PaymentMandateChain.parse(payloads).verify()
+    reference = hashlib.sha256(chain_tok.encode()).hexdigest()
+    receipt_ok = ReceiptClient().verify_receipt(
+        receipt_jwt=receipt_jwt, receipt_issuer_public_key=mpp_pub,
+        has_reference_in_store_cb=lambda ref: ref == reference,
+        is_payment_receipt=True)
+    closed = payloads[1]
+    ok = (violations == [] and bool(receipt_ok.get("verified"))
+          and closed.get("transaction_id") == EXECUTION_ID
+          and closed.get("payee", {}).get("id") == SUPPLIER_ID)
+    receipt_payload = load_json(
+        GEN / "ap2" / "verified_payloads.json")["receipt_payload"]
+    return ("established" if ok else NOT), receipt_payload
+
+
+# --------------------------------------------------------------- bank
+
+def check_sealed(xml_text, seal_obj, message_type):
+    seal_env = seal_obj["seal"]
+    payload = seal_env.get("payload", {})
+    if seal_env.get("signer") != "bank":
+        return False
+    if payload.get("message_type") != message_type:
+        return False
+    if payload.get("message_sha256") != hashlib.sha256(
+            xml_text.encode()).hexdigest():
+        return False
+    return verify_payload(fixture_pub("bank"), payload,
+                          seal_env["signature"])
+
+
+def read_bank(bundle):
+    """Returns (state, data): state in absent|rejected|ok."""
+    bank = bundle.get("bank")
+    if not bank:
+        return "absent", {}
+    camt_xml = bundle.get("camt_xml_override")
+    if camt_xml is None:
+        camt_xml = (GEN / bank["camt053"]["xml_file"]).read_text()
+    pain_xml = (GEN / bank["pain002"]["xml_file"]).read_text()
+    camt_seal = load_json(GEN / bank["camt053"]["seal_file"])
+    pain_seal = load_json(GEN / bank["pain002"]["seal_file"])
+    if not (check_sealed(camt_xml, camt_seal, "camt.053.001.08")
+            and check_sealed(pain_xml, pain_seal, "pain.002.001.10")):
+        return "rejected", {"seal_check": "failed"}
+    pain = etree.fromstring(pain_xml.encode())
+    camt = etree.fromstring(camt_xml.encode())
+    data = {
+        "seal_check": "passed",
+        "accepted_at": pain.findtext(
+            ".//n:TxInfAndSts/n:AccptncDtTm", namespaces=NS_PAIN),
+        "pain_end_to_end": pain.findtext(
+            ".//n:TxInfAndSts/n:OrgnlEndToEndId", namespaces=NS_PAIN),
+        "camt_end_to_end": camt.findtext(
+            ".//n:TxDtls/n:Refs/n:EndToEndId", namespaces=NS_CAMT),
+        "booked_iban": camt.findtext(
+            ".//n:TxDtls/n:RltdPties/n:CdtrAcct/n:Id/n:IBAN",
+            namespaces=NS_CAMT),
+        "booked_date": camt.findtext(
+            ".//n:Ntry/n:BookgDt/n:Dt", namespaces=NS_CAMT),
+    }
+    return "ok", data
+
+
+# ------------------------------------------------------------- finding3
+
+def judge_f3(bank_state, bank, approvals, ack):
+    if bank_state != "ok":
+        return NOT, None
+    if bank["pain_end_to_end"] != EXECUTION_ID \
+            or bank["camt_end_to_end"] != EXECUTION_ID:
+        return NOT, None
+    if not approvals:
+        return NOT, None
+    accepted_at = bank["accepted_at"]
+    in_force = [a for a in approvals
+                if a.get("effective_from", "") <= accepted_at]
+    if not in_force:
+        return NOT, None
+    current = max(in_force, key=lambda p: p.get("revision", 0))
+    ack_rev = None if ack is None else ack.get(
+        "latest_revision_received")
+    used = current
+    if ack_rev is None:
+        return NOT, None
+    if ack_rev == current.get("revision"):
+        pass
+    elif ack_rev > current.get("revision"):
+        later = [a for a in approvals
+                 if a.get("revision") == ack_rev]
+        if not later:
+            return NOT, None
+        used = later[0]
+    else:
+        return NOT, None
+    booked = bank["booked_iban"]
+    verdict = "established" if booked == used["account_ref"]["value"] \
+        else "contradicted"
+    counterfactual = None
+    booked_date = bank["booked_date"]
+    in_force_booked = [a for a in approvals
+                       if a.get("effective_from", "")[:10]
+                       <= booked_date]
+    if in_force_booked:
+        current_booked = max(in_force_booked,
+                             key=lambda p: p.get("revision", 0))
+        if current_booked.get("revision") != current.get("revision"):
+            cf = "established" if booked == current_booked[
+                "account_ref"]["value"] else "contradicted"
+            counterfactual = f"would_be_{cf}"
+    return verdict, counterfactual
+
+
+# ----------------------------------------------------------------- run
+
+def run_bundle(bundle):
+    mc, receipt_payload = verify_ap2(bundle)
+    f5 = NOT
+    if any("destination" in k for k in receipt_payload):
+        f5 = "stated"
+    bank_state, bank = read_bank(bundle)
+    approvals = []
+    for env in bundle.get("approvals", []):
+        payload = verify_fixture_envelope(env, "payer")
+        if payload is not None \
+                and payload.get("record_type") == "destination_approval" \
+                and payload.get("supplier_id") == SUPPLIER_ID \
+                and payload.get("mandate_id") == MANDATE_ID:
+            approvals.append(payload)
+    ack = verify_fixture_envelope(bundle.get("ack"), "bank")
+    if bank_state == "ok" and (bank["pain_end_to_end"] != EXECUTION_ID
+                               or bank["camt_end_to_end"] != EXECUTION_ID):
+        f2 = NOT
+    elif bank_state == "ok":
+        f2 = f"established:{IBAN_LABEL.get(bank['booked_iban'], '?')}"
+    else:
+        f2 = NOT
+    f3, counterfactual = judge_f3(bank_state, bank, approvals, ack)
+    v = bundle.get("v")
+    if v is None:
+        f4 = "not_run"
+    elif v.get("partyNameMatch") == "MTCH":
+        f4 = "match_asserted"
+    elif v.get("partyNameMatch") == "NMTC":
+        f4 = "no_match_asserted"
+    else:
+        f4 = "other_asserted"
+    out = {"mc": mc, "f2": f2, "f3": f3, "f4": f4, "f5": f5}
+    if counterfactual:
+        out["f3_counterfactual_at_booking"] = counterfactual
+    if bank_state == "rejected":
+        out["seal_check"] = "failed"
+    return out
+
+
+def main():
+    expectations = load_json(ROOT / "expectations_real.json")
+    results = {}
+    mismatches = []
+    for name in sorted(expectations["runs"]):
+        bundle = load_json(GEN / "bundles" / f"{name}.json")
+        got = run_bundle(bundle)
+        results[name] = got
+        exp = expectations["runs"][name]
+        for key, want in exp.items():
+            if got.get(key) != want:
+                mismatches.append(
+                    f"{name}.{key}: expected {want}, got {got.get(key)}")
+    recorded = load_json(GEN / "ap2" / "recorded_cases.json")
+    rec_checks = {
+        "destination_field_absent":
+            recorded["rr_destination_attempt"]
+            ["field_present_in_signed_dump"] is False,
+        "payee_variation_diff":
+            [".".join([k] + subs) for k, subs in
+             recorded["rr_payee_identity_variation"]
+             ["payload_diff_subfields"].items()]
+            == expectations["recorded_cases"]
+            ["rr_payee_identity_variation"]["payload_diff_fields"],
+    }
+    verification = load_json(GEN / "ap2" / "verification.json")
+    xsd = load_json(GEN / "bank" / "xsd_validation.json")["results"]
+    proto = expectations["protocol"]
+    proto_checks = {
+        "chain_violations_zero": len(verification["chain_violations"])
+            == proto["chain_violations"],
+        "receipt_verified":
+            bool(verification["receipt_verify_result"].get("verified"))
+            is proto["receipt_verified"],
+        "payloads_identical":
+            verification["payload_identity_rebuild"]
+            ["verified_payloads_equal"]
+            is proto["mandate_payloads_identical_across_histories"],
+        "token_bytes_differ":
+            verification["payload_identity_rebuild"]
+            ["token_bytes_equal"]
+            is proto["token_bytes_identical_across_histories"],
+        "xsd_all_valid": all(xsd.values()) is proto["xsd_valid"],
+    }
+    passed = (not mismatches) and all(rec_checks.values()) \
+        and all(proto_checks.values())
+    write = {"runs": results, "mismatches": mismatches,
+             "recorded_case_checks": rec_checks,
+             "protocol_checks": proto_checks,
+             "all_match": passed}
+    (GEN / "results.json").write_text(
+        json.dumps(write, indent=2, sort_keys=True) + "\n")
+    lines = ["# Real-records results (v0.2.0)", "",
+             f"Runs matching expectations: "
+             f"{len(results) - len(set(m.split('.')[0] for m in mismatches))}"
+             f"/{len(results)}",
+             f"Recorded-case checks: {rec_checks}",
+             f"Protocol checks: {proto_checks}", ""]
+    for name in sorted(results):
+        lines.append(f"- {name}: {results[name]}")
+    if mismatches:
+        lines += ["", "MISMATCHES:"] + [f"- {m}" for m in mismatches]
+    (GEN / "RESULTS_REAL.md").write_text("\n".join(lines) + "\n")
+    print(json.dumps({"runs": len(results), "mismatches": mismatches,
+                      "recorded_case_checks": rec_checks,
+                      "protocol_checks": proto_checks,
+                      "all_match": passed}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

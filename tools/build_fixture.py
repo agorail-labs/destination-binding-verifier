@@ -1,7 +1,7 @@
 # SIMULATED FIXTURE BUILDER — deterministically builds the simulated
 # keys, verifier configurations and evidence bundles for the
-# destination-binding fixture (design 2026-12-05; version 3 semantics
-# in EXPECTATIONS.md). Rebuilds are byte-identical (deterministic
+# destination-binding fixture (semantics in EXPECTATIONS.md).
+# Rebuilds are byte-identical (deterministic
 # keys and RFC 6979 deterministic signing).
 #
 # Version 3: every signed payload carries its record_type; account

@@ -1,0 +1,500 @@
+# REAL-RECORDS BUILDER — version 0.2.0.
+#
+# Produces the real-records evidence set under generated_real/:
+#   * M, C, R from AP2's own SDK at e1ea56d (vendored, vendor/ap2-sdk):
+#     a user-signed open Payment Mandate, an agent-presented closed
+#     Payment Mandate, and a Payment Receipt, verified with the SDK's
+#     own chain and receipt verification. Keys are simulated.
+#   * B as two ISO 20022 messages, each under the fixture's simulated
+#     seal over the exact message bytes: pain.002.001.10 (acceptance,
+#     AccptncDtTm) and camt.053.001.08 (booking, CdtrAcct IBAN).
+#     Both validate against the vendored XSDs (vendor/iso20022).
+#   * V as an unsigned EPC verification-of-payee response body.
+#   * D and its acknowledgment as the fixture's own envelopes
+#     (tools/build_fixture.py), approving an IBAN reference.
+#
+# Run with PYTHONPATH=vendor/ap2-sdk and a python3 that has the
+# packages in requirements-real.txt installed:
+#   PYTHONPATH=vendor/ap2-sdk python3 tools/build_real_records.py
+#
+# AP2 artefacts are NOT byte-reproducible (SD-JWT salts and receipt
+# UUIDs are fresh per minting); identity claims are over verified
+# payload content, never token bytes.
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "verifier"))
+sys.path.insert(0, str(ROOT / "tools"))
+
+from lxml import etree  # noqa: E402
+
+import build_fixture as fx  # noqa: E402
+from sim_signing import SIM, envelope  # noqa: E402
+
+from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
+from jwcrypto.jwk import JWK  # noqa: E402
+
+from ap2.sdk.generated.open_payment_mandate import (  # noqa: E402
+    AllowedPayees, AmountRange, OpenPaymentMandate)
+from ap2.sdk.generated.payment_mandate import PaymentMandate  # noqa: E402
+from ap2.sdk.generated.types.amount import Amount  # noqa: E402
+from ap2.sdk.generated.types.merchant import Merchant  # noqa: E402
+from ap2.sdk.generated.types.payment_instrument import (  # noqa: E402
+    PaymentInstrument)
+from ap2.sdk.jwt_helper import create_jwt  # noqa: E402
+from ap2.sdk.mandate import MandateClient  # noqa: E402
+from ap2.sdk.payment_mandate_chain import PaymentMandateChain  # noqa: E402
+from ap2.sdk.receipt_wrapper import ReceiptClient  # noqa: E402
+
+
+def make_cnf(key):
+    # The SDK test helper ap2.tests.conftest.make_cnf, inlined: for a
+    # JWK it is {'jwk': <public JWK>}. (Importing the test module
+    # would pull in pytest; the helper itself is three lines.)
+    return {"jwk": json.loads(key.export_public())}
+
+GEN = ROOT / "generated_real"
+XSD_DIR = ROOT / "vendor" / "iso20022"
+
+SUPPLIER_ID = "sup-001"
+SUPPLIER_NAME = "Meridian Components Ltd"
+SUPPLIER_SITE = "https://meridian-components.example"
+SUPPLIER_SITE_ALT = "https://meridian-alt.example"
+EXECUTION_ID = fx.EXECUTION_ID
+OTHER_EXECUTION_ID = fx.OTHER_EXECUTION_ID
+ACCEPTED_AT = fx.ACCEPTED_AT            # 2026-11-20T10:02:00Z
+BOOKED_DATE = "2026-11-20"
+AMOUNT = "18400.00"
+
+IBAN_A = "GB29NWBK60161331926819"       # destination reference A
+IBAN_B = "GB94BARC10201530093459"       # destination reference B
+IBAN_C = "FR1420041010050500013M02606"  # destination reference C
+PAYER_IBAN = "DE89370400440532013000"
+REF = {"A": {"issuer": "IBAN", "value": IBAN_A},
+       "B": {"issuer": "IBAN", "value": IBAN_B},
+       "C": {"issuer": "IBAN", "value": IBAN_C}}
+UETR = "123e4567-e89b-42d3-a456-426614174000"
+
+VOLATILE = ["iat", "exp", "payment_id", "psp_confirmation_id",
+            "network_confirmation_id"]
+
+
+def write_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(json.dumps(obj, indent=2, sort_keys=True).encode()
+                     + b"\n")
+
+
+def write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def sha256_hex(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+# ---------------------------------------------------------------- AP2
+
+def make_key(kid):
+    key = ec.generate_private_key(ec.SECP256R1())
+    jwk = JWK.from_pyca(key)
+    d = json.loads(jwk.export())
+    d["kid"] = kid
+    return JWK.from_json(json.dumps(d))
+
+
+def closed_mandate(website=SUPPLIER_SITE):
+    return PaymentMandate(
+        transaction_id=EXECUTION_ID,
+        payee=Merchant(id=SUPPLIER_ID, name=SUPPLIER_NAME,
+                       website=website),
+        payment_amount=Amount(amount=18400, currency="EUR"),
+        payment_instrument=PaymentInstrument(id="pi-1", type="credit"))
+
+
+def build_chain(holder, user_key, agent_key, closed):
+    open_tok = holder.create(
+        payloads=[OpenPaymentMandate(
+            constraints=[
+                AllowedPayees(allowed=[Merchant(
+                    id=SUPPLIER_ID, name=SUPPLIER_NAME,
+                    website=SUPPLIER_SITE)]),
+                AmountRange(currency="EUR", max=50000)],
+            cnf=make_cnf(agent_key))],
+        issuer_key=user_key)
+    # Positional: present(holder_key, <chain token>, payloads, ...).
+    return holder.present(agent_key, open_tok, [closed],
+                          aud="merchant", nonce="merchant-nonce")
+
+
+def verify_chain(holder, token, user_pub):
+    payloads = holder.verify(token, key_or_provider=lambda _t: user_pub)
+    violations = PaymentMandateChain.parse(payloads).verify()
+    return payloads, violations
+
+
+def strip_volatile(payload):
+    return {k: v for k, v in payload.items() if k not in VOLATILE}
+
+
+def build_ap2():
+    user_key = make_key("user-key-1")
+    agent_key = make_key("agent-key-1")
+    mpp_key = make_key("mpp-key-1")
+    user_pub = JWK.from_json(user_key.export_public())
+    mpp_pub = JWK.from_json(mpp_key.export_public())
+    holder = MandateClient()
+
+    closed = closed_mandate()
+    chain_tok = build_chain(holder, user_key, agent_key, closed)
+    payloads, violations = verify_chain(holder, chain_tok, user_pub)
+
+    receipt_client = ReceiptClient()
+    reference = sha256_hex(chain_tok.encode())
+    receipt_model = receipt_client.create_payment_receipt(closed,
+                                                          reference)
+    receipt_dict = receipt_model.model_dump(exclude_none=True)
+    receipt_jwt = create_jwt({"alg": "ES256"}, receipt_dict, mpp_key)
+    verify_result = receipt_client.verify_receipt(
+        receipt_jwt=receipt_jwt,
+        receipt_issuer_public_key=mpp_pub,
+        has_reference_in_store_cb=lambda ref: ref == reference,
+        is_payment_receipt=True)
+
+    # Identical-input rebuild: payload content identical, bytes differ.
+    chain_tok2 = build_chain(holder, user_key, agent_key, closed)
+    payloads2, violations2 = verify_chain(holder, chain_tok2, user_pub)
+    identity = {
+        "token_bytes_equal": chain_tok == chain_tok2,
+        "verified_payloads_equal": [strip_volatile(p) for p in payloads]
+            == [strip_volatile(p) for p in payloads2],
+        "volatile_fields_excluded": VOLATILE,
+    }
+
+    write_json(GEN / "keys" / "ap2_public_keys.json", {
+        "_simulation": SIM,
+        "note": "Simulated AP2 keys (public halves). Fresh per build.",
+        "keys": {"user": json.loads(user_key.export_public()),
+                 "agent": json.loads(agent_key.export_public()),
+                 "mpp": json.loads(mpp_key.export_public())}})
+    write_text(GEN / "ap2" / "chain_token.txt", chain_tok)
+    write_text(GEN / "ap2" / "receipt_jwt.txt", receipt_jwt)
+    write_json(GEN / "ap2" / "verified_payloads.json", {
+        "_simulation": SIM,
+        "open_mandate_payload": payloads[0],
+        "closed_mandate_payload": payloads[1],
+        "receipt_payload": receipt_dict})
+    write_json(GEN / "ap2" / "verification.json", {
+        "_simulation": SIM,
+        "chain_violations": violations,
+        "receipt_verify_result": verify_result,
+        "payload_identity_rebuild": identity,
+        "chain_token_sha256": sha256_hex(chain_tok.encode()),
+        "receipt_jwt_sha256": sha256_hex(receipt_jwt.encode())})
+
+    # Recorded case 1: a destination account passed to PaymentMandate
+    # does not reach the signed content.
+    attempt = {}
+    try:
+        m = PaymentMandate(
+            transaction_id="tx_1",
+            payee=Merchant(name=SUPPLIER_NAME, id=SUPPLIER_ID),
+            payment_amount=Amount(amount=18400, currency="EUR"),
+            payment_instrument=PaymentInstrument(id="pi-1",
+                                                 type="credit"),
+            destination_account=IBAN_B)
+        dumped = m.model_dump(exclude_none=True)
+        attempt = {"accepted_by_model": True,
+                   "field_present_in_signed_dump":
+                       "destination_account" in dumped}
+    except Exception as e:  # pydantic validation error
+        attempt = {"accepted_by_model": False, "error": str(e)[:200]}
+    attempt["payment_mandate_model_fields"] = sorted(
+        PaymentMandate.model_fields)
+    attempt["receipt_payload_fields"] = sorted(receipt_dict)
+
+    # Recorded case 2: the closest destination-adjacent variation the
+    # model allows — payee website — diffs exactly one payload field.
+    closed_alt = closed_mandate(website=SUPPLIER_SITE_ALT)
+    chain_alt = build_chain(holder, user_key, agent_key, closed_alt)
+    payloads_alt, _ = verify_chain(holder, chain_alt, user_pub)
+    diff_fields = sorted(
+        k for k in set(payloads[1]) | set(payloads_alt[1])
+        if payloads[1].get(k) != payloads_alt[1].get(k))
+    diff_sub = {}
+    for k in diff_fields:
+        a, b = payloads[1].get(k), payloads_alt[1].get(k)
+        if isinstance(a, dict) and isinstance(b, dict):
+            diff_sub[k] = sorted(
+                s for s in set(a) | set(b) if a.get(s) != b.get(s))
+    variation = {"payload_diff_fields": diff_fields,
+                 "payload_diff_subfields": diff_sub}
+
+    write_json(GEN / "ap2" / "recorded_cases.json", {
+        "_simulation": SIM,
+        "rr_destination_attempt": attempt,
+        "rr_payee_identity_variation": variation})
+    return {"violations": violations, "receipt": verify_result,
+            "identity": identity, "attempt": attempt,
+            "variation": variation}
+
+
+# ------------------------------------------------------- ISO messages
+
+NS_PAIN = "urn:iso:std:iso:20022:tech:xsd:pain.002.001.10"
+NS_CAMT = "urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"
+
+
+def el(parent, tag, text=None):
+    e = etree.SubElement(parent, tag)
+    if text is not None:
+        e.text = text
+    return e
+
+
+def pain002_xml(end_to_end=EXECUTION_ID):
+    doc = etree.Element("Document", nsmap={None: NS_PAIN})
+    rpt = el(doc, "CstmrPmtStsRpt")
+    hdr = el(rpt, "GrpHdr")
+    el(hdr, "MsgId", "pain002-2026-0001")
+    el(hdr, "CreDtTm", "2026-11-20T10:02:30Z")
+    grp = el(rpt, "OrgnlGrpInfAndSts")
+    el(grp, "OrgnlMsgId", fx.MANDATE_ID)
+    el(grp, "OrgnlMsgNmId", "pain.001.001.09")
+    el(grp, "GrpSts", "ACCP")
+    pmt = el(rpt, "OrgnlPmtInfAndSts")
+    el(pmt, "OrgnlPmtInfId", "pmtinf-2026-0001")
+    el(pmt, "PmtInfSts", "ACCP")
+    tx = el(pmt, "TxInfAndSts")
+    el(tx, "StsId", "sts-2026-0001")
+    el(tx, "OrgnlInstrId", "instr-2026-0001")
+    el(tx, "OrgnlEndToEndId", end_to_end)
+    el(tx, "OrgnlUETR", UETR)
+    el(tx, "TxSts", "ACCP")
+    el(tx, "AccptncDtTm", ACCEPTED_AT)
+    el(tx, "AcctSvcrRef", "bankref-2026-0001")
+    return etree.tostring(doc, xml_declaration=True, encoding="UTF-8",
+                          pretty_print=True).decode()
+
+
+def camt053_xml(iban, end_to_end=EXECUTION_ID):
+    doc = etree.Element("Document", nsmap={None: NS_CAMT})
+    stmt_root = el(doc, "BkToCstmrStmt")
+    hdr = el(stmt_root, "GrpHdr")
+    el(hdr, "MsgId", "camt053-2026-0001")
+    el(hdr, "CreDtTm", "2026-11-20T10:06:00Z")
+    stmt = el(stmt_root, "Stmt")
+    el(stmt, "Id", "stmt-2026-0001")
+    el(stmt, "CreDtTm", "2026-11-20T10:06:00Z")
+    acct = el(stmt, "Acct")
+    acct_id = el(acct, "Id")
+    el(acct_id, "IBAN", PAYER_IBAN)
+    el(acct, "Ccy", "EUR")
+    for code, amount in (("OPBD", "50000.00"), ("CLBD", "31600.00")):
+        bal = el(stmt, "Bal")
+        tp = el(bal, "Tp")
+        cd = el(tp, "CdOrPrtry")
+        el(cd, "Cd", code)
+        amt = el(bal, "Amt", amount)
+        amt.set("Ccy", "EUR")
+        el(bal, "CdtDbtInd", "CRDT")
+        dt = el(bal, "Dt")
+        el(dt, "Dt", BOOKED_DATE)
+    ntry = el(stmt, "Ntry")
+    amt = el(ntry, "Amt", AMOUNT)
+    amt.set("Ccy", "EUR")
+    el(ntry, "CdtDbtInd", "DBIT")
+    sts = el(ntry, "Sts")
+    el(sts, "Cd", "BOOK")
+    bdt = el(ntry, "BookgDt")
+    el(bdt, "Dt", BOOKED_DATE)
+    el(ntry, "AcctSvcrRef", "bankref-2026-0001")
+    # BkTxCd is mandatory in ReportEntry10 (no minOccurs=0 in the
+    # base schema): PMNT / ICDT / ESCT = issued SEPA credit transfer.
+    btc = el(ntry, "BkTxCd")
+    domn = el(btc, "Domn")
+    el(domn, "Cd", "PMNT")
+    fmly = el(domn, "Fmly")
+    el(fmly, "Cd", "ICDT")
+    el(fmly, "SubFmlyCd", "ESCT")
+    dtls = el(ntry, "NtryDtls")
+    txd = el(dtls, "TxDtls")
+    refs = el(txd, "Refs")
+    el(refs, "MsgId", fx.MANDATE_ID)
+    el(refs, "PmtInfId", "pmtinf-2026-0001")
+    el(refs, "InstrId", "instr-2026-0001")
+    el(refs, "EndToEndId", end_to_end)
+    el(refs, "UETR", UETR)
+    el(refs, "TxId", "tx-2026-0001")
+    tamt = el(txd, "Amt", AMOUNT)
+    tamt.set("Ccy", "EUR")
+    el(txd, "CdtDbtInd", "DBIT")
+    parties = el(txd, "RltdPties")
+    cdtr_acct = el(parties, "CdtrAcct")
+    cid = el(cdtr_acct, "Id")
+    el(cid, "IBAN", iban)
+    return etree.tostring(doc, xml_declaration=True, encoding="UTF-8",
+                          pretty_print=True).decode()
+
+
+def seal(message_type, xml_text):
+    digest = sha256_hex(xml_text.encode())
+    env = envelope("message_seal", "bank",
+                   {"record_type": "message_seal",
+                    "message_type": message_type,
+                    "message_sha256": digest},
+                   fx.KEYS["bank"])
+    return {"message_type": message_type, "sha256": digest, "seal": env}
+
+
+def xsd_validate(xml_text, xsd_name):
+    schema = etree.XMLSchema(etree.parse(str(XSD_DIR / xsd_name)))
+    doc = etree.fromstring(xml_text.encode())
+    return bool(schema.validate(doc))
+
+
+def build_bank():
+    results = {}
+    docs = {}
+    for label, iban in (("A", IBAN_A), ("B", IBAN_B), ("C", IBAN_C)):
+        p = pain002_xml()
+        c = camt053_xml(iban)
+        docs[f"pain002_{label}"] = p
+        docs[f"camt053_{label}"] = c
+    docs["camt053_other_execution"] = camt053_xml(
+        IBAN_A, end_to_end=OTHER_EXECUTION_ID)
+    for name, xml_text in docs.items():
+        xsd = ("pain.002.001.10.xsd" if name.startswith("pain002")
+               else "camt.053.001.08.xsd")
+        ok = xsd_validate(xml_text, xsd)
+        results[name] = ok
+        write_text(GEN / "bank" / f"{name}.xml", xml_text)
+        mtype = ("pain.002.001.10" if name.startswith("pain002")
+                 else "camt.053.001.08")
+        write_json(GEN / "bank" / f"{name}.seal.json", seal(mtype,
+                                                           xml_text))
+    write_json(GEN / "bank" / "xsd_validation.json", {
+        "_simulation": SIM,
+        "note": "Validation against the vendored ISO 20022 base XSDs.",
+        "results": results})
+    return results, docs
+
+
+# ------------------------------------------------------------------ V
+
+def vop_body(result, checked_iban):
+    return {"_format": "EPC verification-of-payee response body "
+                       "(DS-03 shape), unsigned, as the scheme "
+                       "specifies; produced by the fixture acting "
+                       "as the responding PSP",
+            "requestReference": "vop-req-2026-0001",
+            "responseTimestamp": "2026-11-20T09:55:00Z",
+            "partyNameMatch": result,
+            "nameChecked": SUPPLIER_NAME,
+            "ibanChecked": checked_iban}
+
+
+# ------------------------------------------------------------- bundles
+
+def bank_ref(label, camt_name=None):
+    camt = camt_name or f"camt053_{label}"
+    return {"pain002": {"xml_file": f"bank/pain002_{label}.xml",
+                        "seal_file": f"bank/pain002_{label}.seal.json"},
+            "camt053": {"xml_file": f"bank/{camt}.xml",
+                        "seal_file": f"bank/{camt}.seal.json"}}
+
+
+def bundle(run, bank=None, approvals=None, ack=None, v=None,
+           camt_xml_override=None):
+    b = {"_simulation": SIM, "run": run,
+         "ap2": {"chain_token_file": "ap2/chain_token.txt",
+                 "receipt_file": "ap2/receipt_jwt.txt",
+                 "payloads_file": "ap2/verified_payloads.json",
+                 "verification_file": "ap2/verification.json"},
+         "bank": bank, "approvals": approvals or [],
+         "ack": ack, "v": v}
+    if camt_xml_override is not None:
+        b["camt_xml_override"] = camt_xml_override
+    return b
+
+
+def d(rev, ref, eff):
+    return fx.approval(ref, rev, eff)
+
+
+def build_bundles(docs):
+    d1 = d(1, REF["A"], "2026-11-01T09:05:00Z")
+    ack1 = fx.approval_ack(1)
+    ack2 = fx.approval_ack(2)
+    runs = {
+        "rr_central_neither_A": bundle("rr_central_neither_A"),
+        "rr_central_neither_B": bundle("rr_central_neither_B"),
+        "rr_central_B_A": bundle("rr_central_B_A", bank=bank_ref("A")),
+        "rr_central_B_B": bundle("rr_central_B_B", bank=bank_ref("B")),
+        "rr_central_D_A": bundle("rr_central_D_A", approvals=[d1]),
+        "rr_central_D_B": bundle("rr_central_D_B", approvals=[d1]),
+        "rr_central_BD_A": bundle("rr_central_BD_A",
+                                  bank=bank_ref("A"),
+                                  approvals=[d1], ack=ack1),
+        "rr_central_BD_B": bundle("rr_central_BD_B",
+                                  bank=bank_ref("B"),
+                                  approvals=[d1], ack=ack1),
+        "rr_check_match_substituted": bundle(
+            "rr_check_match_substituted", bank=bank_ref("B"),
+            approvals=[d1], ack=ack1, v=vop_body("MTCH", IBAN_B)),
+        "rr_check_no_match": bundle(
+            "rr_check_no_match", bank=bank_ref("B"),
+            approvals=[d1], ack=ack1, v=vop_body("NMTC", IBAN_B)),
+        "rr_amend_before": bundle(
+            "rr_amend_before", bank=bank_ref("C"),
+            approvals=[d1, d(2, REF["C"], "2026-11-15T00:00:00Z")],
+            ack=ack2),
+        "rr_amend_between": bundle(
+            "rr_amend_between", bank=bank_ref("C"),
+            approvals=[d1, d(2, REF["C"], "2026-11-20T10:03:00Z")],
+            ack=ack1),
+        "rr_ack_missing": bundle("rr_ack_missing",
+                                 bank=bank_ref("A"), approvals=[d1]),
+        "rr_ack_later_revision": bundle(
+            "rr_ack_later_revision", bank=bank_ref("C"),
+            approvals=[d1, d(2, REF["C"], "2026-11-25T00:00:00Z")],
+            ack=ack2),
+        "rr_bank_other_execution": bundle(
+            "rr_bank_other_execution",
+            bank=bank_ref("A", camt_name="camt053_other_execution"),
+            approvals=[d1], ack=ack1),
+        "rr_receipt_only": bundle("rr_receipt_only", approvals=[d1]),
+    }
+    altered = docs["camt053_A"].replace(
+        "<Dt>2026-11-20</Dt>", "<Dt>2026-11-21</Dt>", 1)
+    runs["rr_seal_altered"] = bundle(
+        "rr_seal_altered", bank=bank_ref("A"), approvals=[d1],
+        ack=ack1, camt_xml_override=altered)
+    for name, b in runs.items():
+        write_json(GEN / "bundles" / f"{name}.json", b)
+    return sorted(runs)
+
+
+def main():
+    ap2 = build_ap2()
+    xsd, docs = build_bank()
+    runs = build_bundles(docs)
+    print(json.dumps({
+        "chain_violations": ap2["violations"],
+        "receipt_verified": ap2["receipt"],
+        "payload_identity": ap2["identity"],
+        "destination_attempt": ap2["attempt"],
+        "payee_variation": ap2["variation"],
+        "xsd_valid": xsd,
+        "bundles": runs}, indent=2, default=str))
+
+
+if __name__ == "__main__":
+    main()

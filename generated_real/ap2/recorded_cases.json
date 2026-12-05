@@ -1,0 +1,38 @@
+{
+  "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+  "rr_destination_attempt": {
+    "accepted_by_model": true,
+    "field_present_in_signed_dump": false,
+    "payment_mandate_model_fields": [
+      "execution_date",
+      "exp",
+      "iat",
+      "payee",
+      "payment_amount",
+      "payment_instrument",
+      "pisp",
+      "risk_data",
+      "transaction_id",
+      "vct"
+    ],
+    "receipt_payload_fields": [
+      "iat",
+      "iss",
+      "network_confirmation_id",
+      "payment_id",
+      "psp_confirmation_id",
+      "reference",
+      "status"
+    ]
+  },
+  "rr_payee_identity_variation": {
+    "payload_diff_fields": [
+      "payee"
+    ],
+    "payload_diff_subfields": {
+      "payee": [
+        "website"
+      ]
+    }
+  }
+}
