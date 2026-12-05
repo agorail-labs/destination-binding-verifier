@@ -339,7 +339,7 @@ here. No new verdict semantics were invented.
 
 ## Version 0.2.0 — real records
 
-0.4.0: corrections after outside review. (1) Approval in force:
+0.4.0: corrections. (1) Approval in force:
 the bank acknowledgment now states each approval revision on
 file at acceptance (number, digest, effective time), and the
 verifier derives the effective revision from that history; a
