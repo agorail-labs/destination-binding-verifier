@@ -1,8 +1,18 @@
 # Destination binding for agent payments — simulated fixture
 
+**Draft — version 0.2.0, awaiting Arjun's edit. Not a release.**
+
 **Everything in this folder is simulated.** The keys, parties, supplier,
 accounts and records are test objects, labelled simulated in every
 generated file. No live claim rests on this fixture.
+
+In version 0.2.0, the mandates and the receipt are produced by AP2's
+own SDK at commit e1ea56d, the bank's side follows the named real
+formats ISO 20022 pain.002.001.10 and camt.053.001.08 and the payee
+check follows the EPC verification-of-payee response format, while
+the keys, the bank, the parties, the accounts, the payment, and the
+payer's destination approval with its bank acknowledgment remain
+simulated.
 
 Built to `DESIGN_destination_binding_v2_2026-12-05.md`
 (5 December 2026). The fixture is **AP2- and Verifiable-Intent-
@@ -277,22 +287,123 @@ here. No new verdict semantics were invented.
   processor-stated finding is judged at the receipt's `processed_at`,
   with the same limit.
 
+## Version 0.2.0 — real records
+
+A second build alongside the simulated fixture (which is unchanged
+and still reproduces exactly). Expectations for it were written
+first: `EXPECTATIONS_REAL.md` and `expectations_real.json`. One
+correction to the introduction, for this build only: the
+real-records mandates and receipt are AP2's native records,
+produced and verified by AP2's own SDK.
+
+What changed from v0.1.0:
+
+- **M, C, R are AP2 SDK artefacts** (vendored at
+  `vendor/ap2-sdk`, commit e1ea56d): a user-signed open Payment
+  Mandate, an agent-presented closed Payment Mandate and a Payment
+  Receipt, verified with the SDK's own chain verification
+  (0 violations) and receipt verification. The closed mandate names
+  the same supplier and amount as the fixture; its transaction id
+  is the execution id that links the bank messages.
+- **A recorded case**: passing a destination account to the SDK's
+  PaymentMandate is accepted by the model and absent from the
+  signed payload — the model's ten fields contain no destination.
+  The Payment Receipt's seven payload fields contain none either.
+  The closest variation the model allows, a different payee
+  website, diffs exactly one signed field (`payee.website`).
+  `tools/ap2_model_check.py` is a standalone check of exactly this:
+  it prints the PaymentMandate model's fields and shows that a
+  destination account passed to it does not reach the signed
+  content.
+- **Identity is judged on verified payload content, not token
+  bytes.** AP2 tokens are not byte-identical across identical
+  rebuilds (randomised SD-JWT salts; the receipt carries fresh
+  UUIDs), so the two-history proofs compare decoded, verified
+  payloads, with volatile fields (`iat`, `exp`, the receipt's
+  confirmation ids) excluded and listed. The mandate payload
+  contents are identical across the two histories — nothing in the
+  protocol records changes when the destination account changes,
+  because the destination is not in them.
+- **B is two ISO 20022 messages**, each under the fixture's
+  simulated seal over the exact message bytes: a pain.002.001.10
+  status report carrying the acceptance time in `AccptncDtTm`
+  (path `…/OrgnlPmtInfAndSts/TxInfAndSts/AccptncDtTm`; the element
+  is schema-optional, [0..1]) and a camt.053.001.08 statement entry
+  carrying the booked destination IBAN at
+  `TxDtls/RltdPties/CdtrAcct/Id/IBAN` and the identifier chain
+  (`Refs` MsgId/PmtInfId/InstrId/EndToEndId/TxId/UETR,
+  `AcctSvcrRef`, `BookgDt`). Both validate against the vendored
+  base XSDs (`vendor/iso20022`; terms and attribution in its
+  NOTICE.md). Two schema facts the build had to respect: the camt
+  entry's `BkTxCd` is mandatory in the base schema, and the
+  `TxDtls` block itself is optional — a real statement is not
+  guaranteed to carry the destination at this path. Finding 3's
+  clock is the pain.002 acceptance time; the booking
+  counterfactual is judged at date granularity, because camt
+  carries a booking date, not a time.
+- **V is an unsigned EPC verification-of-payee response body**
+  (DS-03 shape, `partyNameMatch` MTCH/NMTC). The real scheme does
+  not sign responses, so the finding is asserted level, vouched by
+  nobody, and never established.
+- **D and its bank acknowledgment stay fixture records.** No
+  protocol or bank format defines a payer destination approval or
+  its acknowledgment; they are the proposed records. The approved
+  reference is now an IBAN, so the comparison with the camt entry
+  is IBAN equality.
+- The v0.1.0 cases about fixture-record mechanics (signer roles,
+  fixture linkage fields, issuer-scoped references, withheld
+  disclosure, missing keys, a post-booking amendment) stay on the
+  simulated fixture; `EXPECTATIONS_REAL.md` gives the disposition
+  of every v0.1.0 run.
+
+Per-case verdict differences from v0.1.0 (all other real-records
+verdicts are the same):
+
+- Receipt-only runs: v0.1.0's fixture receipt stated a destination
+  and supported asserted readings; AP2's receipt states none, so
+  findings 2, 3 and 5 are not_established. (Reason: AP2-SDK
+  records.)
+- Payee-check cases: the verdict values are unchanged, but the
+  level drops from bank-sealed to asserted, vouched by nobody.
+  (Reason: the unsigned VOP response.)
+- Finding 5 (processor-stated destination) is not_established in
+  every real-records run, for the same reason as the receipt-only
+  runs.
+
 ## Layout
 
 - `EXPECTATIONS.md`, `expectations.json` — expected outputs, committed first
+- `EXPECTATIONS_REAL.md`, `expectations_real.json` — the v0.2.0 real-records expectations, also committed first
 - `verifier/` — `verifier.py` (the eight checks, five findings) and `sim_signing.py`
-- `tools/` — `build_fixture.py`, the deterministic builder; `rebuild_and_report.py`, the one-command reproduction
+- `tools/` — `build_fixture.py`, the deterministic builder; `rebuild_and_report.py`, the one-command reproduction; `build_real_records.py` and `run_real_cases.py`, the v0.2.0 real-records build and runner; `ap2_model_check.py`, the standalone AP2 model check
 - `tests/` — `run_cases.py`, `test_verifier_units.py`
-- `generated/` — keys, configurations, bundles, results
+- `generated/` — keys, configurations, bundles, results (simulated fixture)
+- `generated_real/` — the v0.2.0 real-records artefacts and results
+- `vendor/` — AP2's SDK at e1ea56d (`ap2-sdk/`, with its LICENSE and NOTICE) and the ISO 20022 base XSDs (`iso20022/`, with NOTICE.md)
 
 ## Reproduce
 
-One command rebuilds the fixture, runs every case against the
-expectations, and prints the four-row central comparison table:
+One command rebuilds the simulated fixture, runs every case
+against the expectations, and prints the four-row central
+comparison table:
 
 ```sh
 python3 tools/rebuild_and_report.py
 ```
+
+The real-records build, from a fresh clone:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-real.txt
+PYTHONPATH=vendor/ap2-sdk .venv/bin/python tools/build_real_records.py
+PYTHONPATH=vendor/ap2-sdk .venv/bin/python tools/run_real_cases.py
+```
+
+The runner prints `all_match: true` when every run matches
+`expectations_real.json`. The AP2 artefacts are minted fresh on
+each build (new keys, salts and receipt identifiers), so the
+real-records outputs are not byte-reproducible; the verdicts are.
 
 ## Run
 

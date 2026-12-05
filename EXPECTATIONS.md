@@ -9,7 +9,6 @@ edited to fit a run.
 
 Everything is simulated. Keys, parties, the supplier, the accounts and the
 records are test objects, labelled simulated in every generated file.
-Local work only; nothing is posted or pushed. No model, no spend.
 
 The fixture is **AP2- and Verifiable-Intent-inspired only** (design,
 Scope): it is inspired by AP2 version 0.2 (commit e1ea56d) and Verifiable
