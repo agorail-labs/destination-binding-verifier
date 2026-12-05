@@ -311,10 +311,10 @@ What changed from v0.1.0:
   The Payment Receipt's seven payload fields contain none either.
   The closest variation the model allows, a different payee
   website, diffs exactly one signed field (`payee.website`).
-  `tools/ap2_model_check.py` is a standalone check of exactly this:
-  it prints the PaymentMandate model's fields and shows that a
-  destination account passed to it does not reach the signed
-  content.
+  `tools/ap2_model_check.py` is a standalone check of exactly this
+  (it takes a path to an AP2 checkout as its argument): it prints
+  the PaymentMandate model's fields and shows that a destination
+  account passed to it does not reach the mandate's content.
 - **Identity is judged on verified payload content, not token
   bytes.** AP2 tokens are not byte-identical across identical
   rebuilds (randomised SD-JWT salts; the receipt carries fresh
