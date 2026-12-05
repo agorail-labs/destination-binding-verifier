@@ -32,6 +32,13 @@
       "f5": "not_established",
       "mc": "established"
     },
+    "rr_ack_missing_B": {
+      "f2": "established:B",
+      "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
     "rr_ack_wrong_execution": {
       "f2": "established:A",
       "f3": "not_established",
