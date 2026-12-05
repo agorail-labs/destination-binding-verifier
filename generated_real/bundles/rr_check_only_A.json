@@ -1,0 +1,24 @@
+{
+  "_simulation": "SIMULATED \u2014 test fixture only. Simulated keys, simulated parties, simulated records. No live claim rests on this file.",
+  "ack": null,
+  "ap2": {
+    "chain_token_file": "ap2/chain_token.txt",
+    "payloads_file": "ap2/verified_payloads.json",
+    "receipt_file": "ap2/receipt_jwt.txt",
+    "verification_file": "ap2/verification.json"
+  },
+  "approvals": [],
+  "bank": null,
+  "fixture_execution_ref": "exec-2026-0001",
+  "run": "rr_check_only_A",
+  "v": {
+    "_format": "EPC verification-of-payee response body (DS-03 shape), unsigned, as the scheme specifies; produced by the fixture acting as the responding PSP",
+    "fixture_metadata": {
+      "ibanChecked": "GB29NWBK60161331926819",
+      "nameChecked": "Meridian Components Ltd",
+      "requestReference": "vop-req-2026-0001",
+      "responseTimestamp": "2026-11-20T09:55:00Z"
+    },
+    "partyNameMatch": "MTCH"
+  }
+}

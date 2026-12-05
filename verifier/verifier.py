@@ -271,14 +271,23 @@ def verify(bundle: dict, config: dict) -> dict:
                     e.get("effective_from") != pl.get("effective_from"):
                 return "invalid", "ack_history_inconsistent", None
             matched.append(pl)
-        effective = [pl for pl in matched
+        # Governing-revision rule (v0.4.0): revisions are ordered
+        # by number and their effective times must not decrease as
+        # the number rises; a history that breaks this is
+        # inconsistent. The governing revision is the
+        # highest-numbered one effective at or before acceptance.
+        by_number = sorted(matched, key=lambda pl: pl.get("revision", 0))
+        for prev, nxt in zip(by_number, by_number[1:]):
+            if nxt.get("effective_from", "") < prev.get(
+                    "effective_from", ""):
+                return "invalid", "revision_history_out_of_order", \
+                    None
+        effective = [pl for pl in by_number
                      if pl.get("effective_from", "") <= accepted_at]
         if not effective:
             return "invalid", "no_revision_effective_at_acceptance", \
                 None
-        used = max(effective,
-                   key=lambda pl: (pl.get("effective_from", ""),
-                                   pl.get("revision", 0)))
+        used = max(effective, key=lambda pl: pl.get("revision", 0))
         return "ok", None, used
 
     # Check 2 (linkage among supplied records). Rejected records are

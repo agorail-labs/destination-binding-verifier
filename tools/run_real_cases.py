@@ -226,13 +226,20 @@ def eval_ack(ack, approvals, accepted_at, exec_ref):
                 or e.get("effective_from") != pl.get("effective_from"):
             return False, None
         matched.append(pl)
-    effective = [pl for pl in matched
+    # Governing-revision rule (v0.4.0): as in the simulated
+    # verifier — effective times must not decrease as the revision
+    # number rises, and the highest-numbered revision effective at
+    # or before acceptance governs.
+    by_number = sorted(matched, key=lambda pl: pl.get("revision", 0))
+    for prev, nxt in zip(by_number, by_number[1:]):
+        if nxt.get("effective_from", "") < prev.get("effective_from",
+                                                    ""):
+            return False, None
+    effective = [pl for pl in by_number
                  if pl.get("effective_from", "") <= accepted_at]
     if not effective:
         return False, None
-    used = max(effective,
-               key=lambda pl: (pl.get("effective_from", ""),
-                               pl.get("revision", 0)))
+    used = max(effective, key=lambda pl: pl.get("revision", 0))
     return True, used
 
 

@@ -549,6 +549,37 @@ def build_bundles(docs):
             bank=bank_ref("A", camt_name="camt053_other_execution"),
             approvals=[d1], ack=ack1),
         "rr_receipt_only": bundle("rr_receipt_only", approvals=[d1]),
+        # v0.4.0 additions: the governing-revision rule.
+        "rr_rev_tie_pay_higher": bundle(
+            "rr_rev_tie_pay_higher", bank=bank_ref("B"),
+            approvals=[d(1, REF["A"], "2026-11-15T00:00:00Z"),
+                       d(2, REF["B"], "2026-11-15T00:00:00Z")],
+            ack=fx.approval_ack(
+                [d(1, REF["A"], "2026-11-15T00:00:00Z"),
+                 d(2, REF["B"], "2026-11-15T00:00:00Z")])),
+        "rr_rev_tie_pay_lower": bundle(
+            "rr_rev_tie_pay_lower", bank=bank_ref("A"),
+            approvals=[d(1, REF["A"], "2026-11-15T00:00:00Z"),
+                       d(2, REF["B"], "2026-11-15T00:00:00Z")],
+            ack=fx.approval_ack(
+                [d(1, REF["A"], "2026-11-15T00:00:00Z"),
+                 d(2, REF["B"], "2026-11-15T00:00:00Z")])),
+        "rr_rev_effective_at_acceptance": bundle(
+            "rr_rev_effective_at_acceptance", bank=bank_ref("C"),
+            approvals=[d1, d(2, REF["C"], ACCEPTED_AT)],
+            ack=fx.approval_ack([d1, d(2, REF["C"], ACCEPTED_AT)])),
+        "rr_rev_history_out_of_order": bundle(
+            "rr_rev_history_out_of_order", bank=bank_ref("A"),
+            approvals=[d(1, REF["A"], "2026-11-10T00:00:00Z"),
+                       d(2, REF["C"], "2026-11-05T00:00:00Z")],
+            ack=fx.approval_ack(
+                [d(1, REF["A"], "2026-11-10T00:00:00Z"),
+                 d(2, REF["C"], "2026-11-05T00:00:00Z")])),
+        # v0.4.0 additions: payee check alone.
+        "rr_check_only_A": bundle(
+            "rr_check_only_A", v=vop_body("MTCH", IBAN_A)),
+        "rr_check_only_B": bundle(
+            "rr_check_only_B", v=vop_body("MTCH", IBAN_B)),
     }
     altered = docs["camt053_A"].replace(
         "<Dt>2026-11-20</Dt>", "<Dt>2026-11-21</Dt>", 1)

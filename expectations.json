@@ -42,6 +42,8 @@
     ],
     "finding3_established_only_in": [
       "case_amend_before",
+      "case_rev_effective_at_acceptance",
+      "case_rev_tie_pay_higher",
       "central_BD_H1"
     ],
     "finding3_never_established_from_B_alone_or_D_alone": true,

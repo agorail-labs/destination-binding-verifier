@@ -241,6 +241,12 @@ def main():
     c_other = closed_mandate(execution_id=OTHER_EXECUTION_ID)
     other_ref = hashlib.sha256(canonical_json(c_other)).hexdigest()
 
+    d_tie_a = approval(AUTH, 1, "2026-11-15T00:00:00Z")
+    d_tie_b = approval(SUB, 2, "2026-11-15T00:00:00Z")
+    ack_tie = approval_ack([d_tie_a, d_tie_b])
+    d_exact = approval(NEW, 2, ACCEPTED_AT)
+    d_oo1 = approval(AUTH, 1, "2026-11-10T00:00:00Z")
+    d_oo2 = approval(NEW, 2, "2026-11-05T00:00:00Z")
     d_other_supplier = approval(AUTH, 1, "2026-11-01T09:05:00Z",
                                 supplier_id="sup-999")
     d_other_issuer = approval(AUTH_OTHER_ISSUER, 1,
@@ -369,6 +375,28 @@ def main():
         "case_ack_wrong_time": bundle(
             "case_ack_wrong_time", "B_and_D",
             base + [b_h1, d1, approval_ack([d1], as_of=BOOKED_AT)]),
+        # v0.4.0 additions: the governing-revision rule.
+        "case_rev_tie_pay_higher": bundle(
+            "case_rev_tie", "B_and_D_amended",
+            base + [bank_record(SUB), d_tie_a, d_tie_b, ack_tie]),
+        "case_rev_tie_pay_lower": bundle(
+            "case_rev_tie", "B_and_D_amended",
+            base + [bank_record(AUTH), d_tie_a, d_tie_b, ack_tie]),
+        "case_rev_effective_at_acceptance": bundle(
+            "case_rev_effective_at_acceptance", "B_and_D_amended",
+            base + [bank_record(NEW), d1, d_exact,
+                    approval_ack([d1, d_exact])]),
+        "case_rev_history_out_of_order": bundle(
+            "case_rev_history_out_of_order", "B_and_D_amended",
+            base + [bank_record(AUTH), d_oo1, d_oo2,
+                    approval_ack([d_oo1, d_oo2])]),
+        # v0.4.0 additions: payee check alone.
+        "case_check_only_H1": bundle(
+            "case_check_only", "V_only",
+            base + [payee_check(AUTH, "match")]),
+        "case_check_only_H2": bundle(
+            "case_check_only", "V_only",
+            base + [payee_check(SUB, "match")]),
         # v3 item 5: destination reference.
         "case_issuer_mismatch_no_mapping": bundle(
             "case_issuer_mismatch_no_mapping", "B_and_D",

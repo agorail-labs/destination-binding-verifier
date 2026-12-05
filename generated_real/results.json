@@ -169,6 +169,20 @@
       "f5": "not_established",
       "mc": "established"
     },
+    "rr_check_only_A": {
+      "f2": "not_established",
+      "f3": "not_established",
+      "f4": "match_asserted",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_check_only_B": {
+      "f2": "not_established",
+      "f3": "not_established",
+      "f4": "match_asserted",
+      "f5": "not_established",
+      "mc": "established"
+    },
     "rr_no_acceptance_time": {
       "f2": "established:A",
       "f3": "not_established",
@@ -186,6 +200,34 @@
     "rr_receipt_only": {
       "f2": "not_established",
       "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_rev_effective_at_acceptance": {
+      "f2": "established:C",
+      "f3": "established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_rev_history_out_of_order": {
+      "f2": "established:A",
+      "f3": "not_established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_rev_tie_pay_higher": {
+      "f2": "established:B",
+      "f3": "established",
+      "f4": "not_run",
+      "f5": "not_established",
+      "mc": "established"
+    },
+    "rr_rev_tie_pay_lower": {
+      "f2": "established:A",
+      "f3": "contradicted",
       "f4": "not_run",
       "f5": "not_established",
       "mc": "established"
