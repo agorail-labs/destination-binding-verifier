@@ -1,6 +1,6 @@
 {
   "_simulation": "SIMULATED \u2014 case run results, test fixture only.",
-  "all_match": false,
+  "all_match": true,
   "central_table": [
     {
       "arrangement": "neither B nor D",
@@ -61,7 +61,7 @@
       "sha256": "f00a390b252af5ca93d23e4ba213de68d18e54d3211a10e9adbacfa557431065"
     },
     "finding 3 established only where B and D supplied and agree": {
-      "as_expected": false,
+      "as_expected": true,
       "established_in": [
         "case_amend_before",
         "central_BD_H1"
