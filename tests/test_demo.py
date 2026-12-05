@@ -12,9 +12,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-import demo  # noqa: E402
+try:
+    import demo  # noqa: E402
+    HAVE_DEMO_DEPS = True
+except ImportError:
+    demo = None
+    HAVE_DEMO_DEPS = False
 
 
+@unittest.skipUnless(HAVE_DEMO_DEPS,
+                     "needs the real-records environment "
+                     "(requirements-real.txt and PYTHONPATH)")
 class DemoVerdicts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
