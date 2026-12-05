@@ -24,8 +24,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "verifier"))
+sys.path.insert(0, str(ROOT / "vendor" / "ap2-sdk"))
 
-from verifier import verify  # noqa: E402
+try:
+    from verifier import verify  # noqa: E402
+except ImportError:
+    print("Missing dependencies: install them with: "
+          "pip install -r requirements.txt")
+    raise SystemExit(1)
 
 FINDING_ORDER = [
     ("payee_satisfies_disclosed_constraint", "1 payee constraint"),

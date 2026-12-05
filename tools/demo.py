@@ -14,8 +14,9 @@
 #            acknowledgment of it.
 # The genuine history (rr_central_BD_A) is shown beside step 3.
 #
-# Run: PYTHONPATH=vendor/ap2-sdk python3 tools/demo.py
-# (with the packages in requirements-real.txt installed).
+# Run: python3 tools/demo.py
+# (with the packages in requirements-real.txt installed; this
+# script puts vendor/ap2-sdk on the import path itself).
 
 from __future__ import annotations
 
@@ -26,8 +27,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "vendor" / "ap2-sdk"))
 
-import run_real_cases as runner  # noqa: E402
+try:
+    import run_real_cases as runner  # noqa: E402
+except ImportError:
+    print("Missing dependencies: install them with: "
+          "pip install -r requirements-real.txt")
+    raise SystemExit(1)
 
 GEN = ROOT / "generated_real"
 CASE = "rr_check_match_substituted"

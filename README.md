@@ -20,8 +20,11 @@ bundles, using the case where the payee check returns "match" for
 the substituted account:
 
 ```sh
-PYTHONPATH=vendor/ap2-sdk python3 tools/demo.py
+python3 tools/demo.py
 ```
+
+(after `pip install -r requirements-real.txt`; the script puts
+the vendored AP2 SDK on the import path itself)
 
 Step 1 shows what today's records prove. Step 2 adds the bank's
 record of where the money was booked. Step 3 adds the payer's
