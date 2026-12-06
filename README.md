@@ -339,7 +339,7 @@ here. No new verdict semantics were invented.
 
 ## Version 0.2.0 — real records
 
-0.5.0: two defects found by an independent tester, fixed in
+0.5.0: two defects found by Federico Blanco (invinoveritas), fixed in
 both builds. (1) Times were compared as text: an approval
 effective one minute after acceptance, written with a -03:00
 offset, compared as earlier than the acceptance time and
@@ -359,7 +359,7 @@ established (reason "ambiguous: more than one record"), and a
 test shuffles every bundle's records and requires identical
 output. Twelve new runs in the simulated build and six in the
 real-records build pin the fixes; no existing run's verdict
-changes.
+changes. Report: https://github.com/google-agentic-commerce/AP2/discussions/413#discussioncomment-20165608
 
 0.4.0: corrections. (1) Approval in force:
 the bank acknowledgment now states each approval revision on
