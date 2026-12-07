@@ -1,0 +1,123 @@
+{
+  "base_version": "0.5.1",
+  "determinacy": {
+    "d1_reference_event": {
+      "alternative_verdict": "established",
+      "matches_expectations": true,
+      "rule_alternative": "BOOKING (judge at booked_at)",
+      "rule_verifier": "ACCEPTANCE (judge at accepted_at)",
+      "verifier_verdict": "contradicted"
+    },
+    "d2_equal_effective_times": {
+      "alternative_verdict": "contradicted",
+      "matches_expectations": true,
+      "rule_alternative": "LOWEST-REVISION governs a tie",
+      "rule_verifier": "HIGHEST-REVISION governs a tie",
+      "verifier_verdict": "established"
+    },
+    "d3_record_order": {
+      "matches_expectations": true,
+      "rule_first_record": "the first revision-2 record governs: established when NEW is first, contradicted when AUTH is first",
+      "rule_last_record": "the last revision-2 record governs: the reverse in each order",
+      "verifier_rule": "DUPLICATES-AMBIGUOUS",
+      "verifier_verdict_auth_first": "not_established",
+      "verifier_verdict_new_first": "not_established"
+    }
+  },
+  "pairs": {
+    "a_effective_time": {
+      "differing_paths_w1_vs_w2": [
+        "records.5.payload.effective_from",
+        "records.5.signature",
+        "records.6.payload.revisions_on_file.1.digest",
+        "records.6.payload.revisions_on_file.1.effective_from",
+        "records.6.signature"
+      ],
+      "field": "effective time of an approval revision (destination_approval.effective_from, restated in the acknowledgment entries)",
+      "matches_expectations": true,
+      "necessary_as_defined": true,
+      "projected_identical": true,
+      "projected_sha256": "fd389c1920745b37737f322694a77ff32a06d53d5f7e6707fd48f761f5fbb960",
+      "projection": "effective_from removed from the approval payloads and the acknowledgment entries; acknowledgment digests removed (digests of approval payloads, which contained the field); approval and acknowledgment signatures removed (computed over content containing the field).",
+      "projection_verdict": "not_established",
+      "projection_verdict_from_w2": "not_established",
+      "verdicts_differ": true,
+      "w1_verdict": "established",
+      "w2_verdict": "contradicted"
+    },
+    "b_bank_held": {
+      "differing_paths_w1_vs_w2": [
+        "records.6.payload.revisions_on_file (list length 2 vs 1)",
+        "records.6.signature"
+      ],
+      "field": "what the bank held at acceptance (approval_acknowledgment.revisions_on_file)",
+      "matches_expectations": true,
+      "necessary_as_defined": true,
+      "projected_identical": true,
+      "projected_sha256": "d33fb882b37488fd58db0e3e07ac3b1ee8201c812588a8f5e86cff5477788058",
+      "projection": "revisions_on_file removed from the acknowledgment payload; the acknowledgment signature removed (computed over it). The payer's approvals stay: they are not the field under test.",
+      "projection_verdict": "not_established",
+      "projection_verdict_from_w2": "not_established",
+      "verdicts_differ": true,
+      "w1_verdict": "established",
+      "w2_verdict": "contradicted"
+    },
+    "c_acceptance_time": {
+      "differing_paths_w1_vs_w2": [
+        "records.3.payload.accepted_at",
+        "records.3.signature",
+        "records.6.payload.as_of",
+        "records.6.signature"
+      ],
+      "field": "the bank's acceptance time (bank_record.accepted_at, restated as the acknowledgment's as_of)",
+      "matches_expectations": true,
+      "necessary_as_defined": true,
+      "projected_identical": true,
+      "projected_sha256": "73ecd7dcb7ac6294b8d727eed45fec5c1417804dbb10e99e97675a5997f6576c",
+      "projection": "accepted_at removed from the bank record and as_of (the same fact restated) from the acknowledgment; both envelopes' signatures removed.",
+      "projection_verdict": "not_established",
+      "projection_verdict_from_w2": "not_established",
+      "verdicts_differ": true,
+      "w1_verdict": "contradicted",
+      "w2_verdict": "established"
+    },
+    "d_booked_destination": {
+      "differing_paths_w1_vs_w2": [
+        "records.3.payload.destination_account_ref.value",
+        "records.3.signature"
+      ],
+      "field": "the booked destination (bank_record.destination_account_ref)",
+      "matches_expectations": true,
+      "necessary_as_defined": true,
+      "projected_identical": true,
+      "projected_sha256": "e37118fe9d0cd24403620ab6613a050712754d690b55287cae84e6ca9ab9a8db",
+      "projection": "destination_account_ref removed from the bank record; the bank record's signature removed.",
+      "projection_verdict": "not_established",
+      "projection_verdict_from_w2": "not_established",
+      "verdicts_differ": true,
+      "w1_verdict": "established",
+      "w2_verdict": "contradicted"
+    },
+    "e_approved_destination": {
+      "differing_paths_w1_vs_w2": [
+        "records.4.payload.account_ref.value",
+        "records.4.signature",
+        "records.5.payload.revisions_on_file.0.digest",
+        "records.5.signature"
+      ],
+      "field": "the approved destination in the payer's approval (destination_approval.account_ref)",
+      "matches_expectations": true,
+      "necessary_as_defined": true,
+      "projected_identical": true,
+      "projected_sha256": "83856d1c1721aa8bb4d9b7aebe6b0d84e2a542e90a4bf544863f86010418c020",
+      "projection": "account_ref removed from the approval payload; the acknowledgment digest of that approval removed (a digest of its payload); approval and acknowledgment signatures removed.",
+      "projection_verdict": "not_established",
+      "projection_verdict_from_w2": "not_established",
+      "verdicts_differ": true,
+      "w1_verdict": "established",
+      "w2_verdict": "contradicted"
+    }
+  },
+  "suite": "destination-binding necessity suite",
+  "version": "0.6.0"
+}

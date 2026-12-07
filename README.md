@@ -339,6 +339,17 @@ here. No new verdict semantics were invented.
 
 ## Version 0.2.0 — real records
 
+0.6.0: a necessity suite (`necessity/`), the only addition. For
+each of five fields — a revision's effective time, what the bank
+held at acceptance, the bank's acceptance time, the booked
+destination, and the approved destination in the payer's approval
+— it builds two bundles that differ only in that field and that
+the verifier judges differently, and shows the two bundles are
+byte-identical once the field is removed, with the verifier
+returning not established on the projection. Three determinacy
+cases show where a rule, not a field, is what is needed. The
+verifier and both existing suites are unchanged and still pass.
+
 0.5.0: two defects found by Federico Blanco (invinoveritas), fixed in
 both builds. (1) Times were compared as text: an approval
 effective one minute after acceptance, written with a -03:00
